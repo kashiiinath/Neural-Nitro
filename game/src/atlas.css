@@ -1,0 +1,54 @@
+#showcase.atlas{
+  --bar:clamp(62px,11vh,108px);--ice:#eef7ff;
+  background:linear-gradient(0deg,#040910 6%,#070d18da 19%,transparent 52%),linear-gradient(135deg,#040b1980,transparent 37%);
+  font:800 clamp(12px,1.6vw,24px)/1 Arial,sans-serif
+}
+#showcase.atlas .stage-title{transform:none;background:#08101ce8;letter-spacing:.14em;font-size:.75em;border:0;height:3em;box-shadow:none}
+.atlas .stage-title i{height:100%;display:grid;place-items:center;min-width:3em;font-style:normal}
+#showcase.atlas .stage-mark{top:auto;bottom:calc(var(--bar) + 16vh);left:var(--safe);width:75vw;filter:none;text-align:left}
+.atlas small{font:900 clamp(10px,1.04vw,18px)/1.4 Arial;letter-spacing:.15em;color:var(--accent)}
+.atlas h1{font:italic 900 clamp(32px,min(6.6vw,11vh),125px)/1 var(--display);letter-spacing:-.02em;margin:.1em 0 0;text-shadow:0 3px 14px #0009}
+#showcase.atlas .stage-facts{display:flex;gap:0;bottom:calc(var(--bar) + 3vh);left:var(--safe);font-size:1.08em;letter-spacing:0;white-space:nowrap}
+.atlas .stage-facts div{padding:0 1.65vw;border-left:1px solid #ffffff50;text-align:left}
+.atlas .stage-facts div:first-child{border-left:3px solid var(--accent);padding-left:1vw}
+.atlas .stage-facts small{display:block;margin-bottom:.45em;color:#b7c7d7;font-size:.61em}
+#showcase.atlas nav{background:#080f19f5;border-top:1px solid #ffffff35;gap:1vw}
+#showcase.atlas nav button{background:#192331;box-shadow:none;transform:none;border:1px solid #ffffff26;font-size:.82em;letter-spacing:.05em;min-height:36px}
+#showcase.atlas .stage-steps{position:static;display:flex;gap:.35vw;transform:none;align-items:center}
+#showcase.atlas .stage-steps button{width:clamp(32px,4vw,72px);height:clamp(34px,6vh,66px);border:none;background:transparent;color:#b8c4d6;padding:0}
+#showcase.atlas .stage-steps [aria-pressed=true]{background:#ffffff15;color:white;border-bottom:3px solid var(--accent)}
+#showcase.atlas nav .stage-ok{background:var(--accent);color:#08101b;border:0;padding-inline:1.5em}
+#showcase.atlas nav .change-time[hidden]{display:none}
+#showcase.atlas .change-time{color:var(--accent);order:1}
+#showcase.atlas .stage-flip{order:2}
+#showcase.atlas .stage-ok{order:3}
+#showcase nav .change-time[hidden]{display:none}
+#showcase.atlas .stage-chart{bottom:calc(var(--bar) + 4vh);right:var(--safe);width:min(22vw,34vh)}
+#showcase.atlas .stage-best:not([hidden]){top:13%;left:var(--safe);bottom:auto;translate:none;font-size:.76em}
+#showcase.atlas :is(.stage-prev,.stage-next){top:41%;background:#07101cc9;border:none;width:max(42px,4vw);height:max(50px,9vh);text-shadow:none}
+#showcase.atlas .stage-wipe{background:#060c17;display:grid;place-items:center;z-index:5}
+#showcase.atlas.switching .stage-wipe{opacity:.96}
+.atlas progress,#front.confirmed:after{display:block;width:100%;margin-top:1em;accent-color:#ff6935}
+#front.confirmed:after{content:"PREPARING GRID";position:absolute;left:35%;bottom:5vh;width:30%;padding:1em 0;text-align:center;font:bold 13px Arial;letter-spacing:.18em;color:white;background:#070f1e linear-gradient(#ff5427,#ff5427) no-repeat left bottom;background-size:100% 3px;animation:prepare-grid 1.2s linear}
+@keyframes prepare-grid{from{background-size:0 3px}}
+@media(max-width:800px){
+  #showcase.atlas nav button{padding-inline:.52em;letter-spacing:0}
+  #showcase.atlas nav kbd{display:none}
+}
+@media(max-aspect-ratio:1/1){
+  #showcase.atlas{--bar:120px}
+  #showcase.atlas nav{display:grid;grid-template-columns:1fr 1fr 1.4fr;grid-template-rows:45% 55%;gap:0 1vw}
+  #showcase.atlas .stage-steps{grid-column:1/-1;width:100%;justify-content:space-between}
+  #showcase.atlas nav .stage-ok{grid-column:3;padding:0}
+  #showcase.atlas .stage-steps button{width:13vw;height:36px}
+  #showcase.atlas .stage-mark{translate:none;width:calc(100% - 2 * var(--safe));bottom:calc(var(--bar) + 89px)}
+  #showcase.atlas .stage-mark small{font-size:clamp(10px,2.7vw,16px);letter-spacing:.07em}
+  #showcase.atlas .stage-steps{font-size:1.15em}
+  #showcase.atlas nav button{font-size:clamp(10px,2.7vw,15px)}
+  #showcase.atlas .stage-facts div{padding-inline:.8vw}
+  #showcase.atlas .stage-facts{width:calc(100% - 2 * var(--safe));font-size:2.75vw;justify-content:space-between;bottom:calc(var(--bar) + 35px)}
+  #showcase.atlas .stage-facts small{font-size:2.1vw;letter-spacing:0}
+  #showcase.atlas .stage-chart{top:14%;bottom:auto;width:27vw}
+  #showcase.atlas .stage-best:not([hidden]){max-width:56vw;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){#front.confirmed:after{animation:none}}

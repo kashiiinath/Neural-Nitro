@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="copyright" content="Original Rolling Start code © 2026 Tak-John Cheung. MIT licence. See Credits for scope and third-party notices.">
+    <meta name="author" content="Tak-John Cheung">
+    <meta name="theme-color" content="#101013" />
+    <link rel="icon" href="./favicon.ico?v=nn1" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=nn1" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="NEURAL NITRO" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=nn1" />
+    <title>NEURAL NITRO</title>
+    <meta name="description" content="Race 40 stock cars at Bluewater Park, Fort Cairn, Redrock Ridge, Crescent Bay and Harbour City. Play in your browser.">
+    <meta property="og:title" content="NEURAL NITRO — Arcade Race &amp; Time Attack">
+    <meta property="og:description" content="Race 39 rivals on seven Arcade circuits, chase your ghost in Time Attack or practise 38 timed sections. Play in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://takjohn.github.io/rolling-start/">
+    <meta property="og:image" content="https://takjohn.github.io/rolling-start/screenshots/harbour-city.jpg">
+    <meta property="og:image:width" content="1920">
+    <meta property="og:image:height" content="1080">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta name="twitter:title" content="NEURAL NITRO — Arcade Race &amp; Time Attack">
+    <meta name="twitter:description" content="Race 39 rivals on seven Arcade circuits, chase your ghost in Time Attack or practise 38 timed sections. Play in your browser.">
+    <meta name="twitter:image" content="https://takjohn.github.io/rolling-start/screenshots/harbour-city.jpg">
+    <meta property="og:image:alt" content="Redline #42 races past the floodlit grandstands of Harbour City.">
+    <meta name="twitter:image:alt" content="Redline #42 races past the floodlit grandstands of Harbour City.">  <script type="module" crossorigin src="./assets/index-B777GM11.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DyjapKJw.css">
+</head>
+  <body>
+    <div id="boot" role="status">
+      <h1 class="game-title" aria-label="NEURAL NITRO"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 310"><svg width="104" height="56" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 60"><path fill="#f7f5ef" d="M0 55 14 5h15l12 26 7-26h14L48 55H34L21 29l-7 26Z"/><path fill="#ff5024" d="M52 55 66 5h15l11 26 7-26h13L99 55H85L73 29l-7 26Z"/></svg><g font-family="Arial Black,Arial,sans-serif" font-weight="1000" transform="skewX(-12)" letter-spacing="-8"><text x="26" y="162" font-size="134" fill="#f7f5ef" textLength="595" lengthAdjust="spacingAndGlyphs">NEURAL</text><text x="48" y="294" font-size="171" fill="#ff5024" textLength="589" lengthAdjust="spacingAndGlyphs">NITRO</text></g><text x="133" y="37" fill="#fff" font-family="Arial" font-weight="bold" font-size="22" letter-spacing="5">RACE BEYOND LIMITS.</text></svg></h1>
+      <span>LOADING</span>
+    </div>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Patna Marine Drive race"></canvas>
+
+      <div id="touch-layer" aria-label="Driving controls">
+        <div class="t-wheel"><svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><linearGradient id="tw-rim" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cfe3f7"/><stop offset="1" stop-color="#8fb0d4"/></linearGradient><linearGradient id="tw-hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a86"/><stop offset="1" stop-color="#0a1b46"/></linearGradient></defs><path d="M-74 2Q-40 -4 -24 -10L24 -10Q40 -4 74 2L74 22Q40 18 26 26L14 76L-14 76L-26 26Q-40 18 -74 22Z" fill="#07163e" stroke="#07163e" stroke-width="10" stroke-linejoin="round"/><path d="M-74 2Q-40 -4 -24 -10L24 -10Q40 -4 74 2L74 22Q40 18 26 26L14 76L-14 76L-26 26Q-40 18 -74 22Z" fill="#dbe9f8"/><circle r="84" fill="none" stroke="#07163e" stroke-width="27"/><circle r="84" fill="none" stroke="url(#tw-rim)" stroke-width="19"/><g fill="none" stroke="#07163e" stroke-opacity=".35" stroke-width="19" stroke-dasharray="2.2 4.6"><path d="M-77-34A84 84 0 0 1-34-77"/><path d="M34-77A84 84 0 0 1 77-34"/></g><path d="M-12-83.1A84 84 0 0 1 12-83.1" fill="none" stroke="#ffdf14" stroke-width="19"/><rect x="-30" y="-24" width="60" height="50" rx="16" fill="url(#tw-hub)" stroke="#07163e" stroke-width="5"/><rect x="-30" y="-24" width="60" height="50" rx="16" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.5"/><path d="M-11-6h22l-4 14h-14z" fill="#ffdf14"/></svg></div>
+        <div class="t-btn t-shift t-down" data-key="KeyA">▼<small>SHIFT</small></div>
+        <div class="t-btn t-shift t-up" data-key="KeyS">▲<small>SHIFT</small></div>
+        <div class="t-pedal t-brake" data-pedal="KeyX">BRAKE</div>
+        <div class="t-pedal t-gas" data-pedal="KeyZ">GAS</div>
+        <div class="t-btn t-pause" data-key="Escape">II</div>
+        <div class="t-btn t-cam" data-key="KeyC">CAM</div>
+        <div class="t-btn t-retry" data-key="KeyD">RETRY</div>
+      </div>
+      <div id="hud" class="hidden">
+        <div id="director" hidden><div><small></small><strong></strong></div><button type="button">SKIP INTRO &#187;</button></div>
+        <div id="signals" hidden><i></i><i></i><i></i></div>
+        <div id="race-data" hidden><b>BEST <span></span></b><b>CP <span></span></b></div>
+        <div id="wrong-way" hidden>WRONG WAY</div>
+        <div id="airflow" aria-hidden="true">
+          <div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="hud-top">
+          <div id="practice-readout"><strong>SECTION PRACTICE</strong>
+            <div class="practice-readings">
+              <span id="practice-cue"></span>
+              <div id="balance" aria-label="Rear swing and steering direction"><span>TAIL</span><i></i><span>STEER</span><i></i></div>
+              <small id="practice-last"></small><small id="practice-split"></small>
+            </div>
+          </div>
+          <div class="hud-time">
+            <div id="hud-timer" class="hud-timer-value" role="timer" aria-label="Seconds remaining">45</div>
+          </div>
+          <div class="hud-center-stats">
+            <div class="hud-pos-block">
+              <div class="hud-label">POS</div>
+              <div class="hud-pos-value"><span id="hud-pos">40</span><span class="hud-pos-total">/40</span></div>
+            </div>
+            <div class="hud-lap-block">
+              <div class="hud-label">LAP</div>
+              <div id="hud-lap" class="hud-lap-value">1/8</div>
+            </div>
+            <div class="hud-laptime-block">
+              <div class="hud-label">LAP TIME</div>
+              <div id="hud-laptime" class="hud-laptime-value">0:00.00</div>
+            </div>
+          </div>
+          <canvas id="minimap" width="420" height="264" aria-label="Track map"></canvas>
+        </div>
+
+        <div id="callout-banner" class="callout-banner hidden" role="status">
+          <div id="callout-main" class="callout-main">LIGHTS OUT!</div>
+          <div id="callout-sub" class="callout-sub"></div>
+        </div>
+        <div id="start-shift" role="status" hidden><kbd></kbd> <span>Shift to 4th</span></div>
+        <ol id="lap-board" class="lap-list" aria-label="Lap times"></ol>
+
+        <div class="hud-bottom">
+          <div class="hud-tach-panel">
+            <canvas id="rpm-bars" width="456" height="456" aria-label="Tachometer"></canvas>
+            <div id="tach-needle" aria-hidden="true"></div>
+            <span id="shift-light" aria-hidden="true"></span>
+            <div class="speed-gear-row">
+              <div class="gear-box"><span id="hud-trans-mode">AT</span><span id="hud-gear">3</span></div>
+              <div class="speed-box"><span id="hud-speed">0</span><span class="speed-unit">MPH</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="title-screen" class="overlay-screen">
+        <!-- Legacy controls remain available for input bindings. -->
+        <div id="legacy-menu" hidden inert style="display:none!important">
+        <button id="pad-config" aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 32 22">
+            <path fill="currentColor" d="M9 2h14q5 0 6 6l2 9c1 5-4 6-7 3l-4-4h-8l-4 4c-3 3-8 2-7-3l2-9q1-6 6-6Z"/>
+            <path stroke="#09215b" stroke-width="2.4" d="M6 9.5h8M10 5.5v8"/>
+            <g fill="#09215b"><circle cx="21" cy="11" r="1.7"/><circle cx="25" cy="7.5" r="1.7"/></g>
+          </svg>
+          <kbd class="pad-controls" data-pad="back">○</kbd> Controls
+        </button>
+        <div class="title-card">
+          <div class="title-mark">
+
+            <div class="track-subtitle">
+              <strong id="stage-select"><kbd class="key-controls">← ↑ ↓ →</kbd><kbd class="pad-controls">✥</kbd> Select circuit</strong>
+              <span id="stage-laps" aria-live="polite">8 LAPS</span><span class="grid-size">40 CARS</span>
+              <button id="course-toggle" aria-pressed="false" aria-keyshortcuts="T" aria-label="Mirror circuit">
+                <kbd class="key-controls">T</kbd><kbd class="pad-controls" data-pad="camera">△</kbd> Mirror <b>Off</b>
+              </button>
+            </div>
+            <div id="circuits" role="group" aria-label="Choose a circuit"></div>
+          </div>
+
+          <div class="race-select">
+            <div class="transmission-select" role="group" aria-label="Transmission">
+              <button id="btn-at" class="trans-btn active" data-mode="AT" aria-keyshortcuts="1" aria-pressed="true">
+                <kbd class="key-controls">1</kbd><kbd class="pad-controls" data-pad="down"></kbd><span class="trans-title">AT</span><span class="trans-desc">Automatic<br><span class="limit"></span></span>
+              </button>
+              <button id="btn-mt" class="trans-btn" data-mode="MT" aria-keyshortcuts="2" aria-pressed="false">
+                <kbd class="key-controls">2</kbd><kbd class="pad-controls" data-pad="up"></kbd><span class="trans-title">MT</span><span class="trans-desc">Manual<br><span class="limit"></span></span>
+              </button>
+            </div>
+            <button id="btn-start" class="start-btn">
+              <span>Start race</span><kbd>Enter ↵</kbd>
+            </button>
+            <div class="race-options">
+              <button id="btn-practice">Section practice <kbd class="key-controls">D</kbd><kbd class="pad-controls" data-pad="retry">□</kbd></button>
+              <button id="btn-settings" aria-haspopup="dialog" aria-keyshortcuts="Escape">
+                Settings <kbd class="key-controls">Esc</kbd><kbd class="pad-controls" data-pad="pause">Menu</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-controls touch-controls" aria-label="Touch controls">
+          <div><span>Steer on left</span><span>Gas &amp; brake on right</span><span class="manual-hint">▼ ▲ Shift</span></div>
+          <div><span>Tap CAM for view</span><span>Hold CAM to look back</span><span>Ⅱ Pause</span></div>
+        </div>
+        <div class="title-controls pad-controls" aria-label="Controller controls">
+          <div><span><kbd data-pad="gas">R2</kbd> Gas</span><span><kbd data-pad="brake">L2</kbd> Brake</span><span>Left stick to steer</span><span class="manual-hint"><kbd data-pad="down">L1</kbd><kbd data-pad="up">R1</kbd> Shift</span></div>
+          <div><span><kbd data-pad="camera">△</kbd> Camera</span><span>Hold <kbd data-pad="back">○</kbd> to look back</span><span><kbd data-pad="pause">Options</kbd> Pause</span></div>
+        </div>
+        <div class="title-controls key-controls" aria-label="Keyboard controls">
+          <div class="drive-keys">
+            <span><kbd>↑</kbd> Gas</span>
+            <span><kbd>↓</kbd> Brake</span>
+            <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
+            <span class="manual-hint"><kbd>A</kbd><kbd>S</kbd> Shift</span>
+          </div>
+          <div>
+            <span class="camera-key"><kbd>C</kbd> Camera</span>
+            <span>Hold <kbd>Space</kbd> to look back</span>
+            <span><kbd>Esc</kbd> Pause</span>
+            <button id="keyboard-toggle" aria-keyshortcuts="K"><kbd>K</kbd><b>Arrows</b> ⇄</button>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <div id="photo-finish" class="hidden" role="status">
+        <div><i class="checker"></i><span>FINISH</span><strong></strong></div><small></small>
+      </div>
+      <div id="finish-screen" class="overlay-screen hidden" role="region" aria-labelledby="finish-header finish-position">
+        <div class="finish-card">
+          <div class="results-title"><span class="checker"></span><span id="results-course">BLUEWATER PARK</span><span class="checker"></span></div>
+          <div id="finish-header" class="finish-header">FINISH!</div>
+          <div id="finish-position" class="finish-position">1ST PLACE</div>
+          <div class="finish-stats">
+            <div class="stat-row"><span>Total time</span><span id="stat-total-time">1:12.34</span></div>
+            <div class="stat-row"><span>Best lap</span><span id="stat-best-lap">0:17.85</span></div>
+            <div class="stat-row"><span>Top speed</span><span id="stat-top-speed">—</span></div>
+          </div>
+          <ol id="lap-results" class="lap-list" aria-label="Completed lap times"></ol>
+          <section id="attack-results" aria-label="Time Attack results"></section>
+          <div class="finish-actions" role="group" aria-label="After the race">
+            <button id="btn-results-next">
+              <span class="action-key" aria-hidden="true"><kbd class="key-controls">Enter</kbd><kbd class="pad-controls" data-pad="confirm">✕</kbd></span>
+              Continue
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <template id="release-notes"><article><h3>v1.1.0 <span>28 December 2026</span></h3><ul><li>Race a friend in Split Screen or take on King in his #1 car. Press Start on a second controller or J on the keyboard to join.</li><li>Choose Single Race or a five-round Championship. Auto splits widescreen displays vertically. You can also choose either layout yourself.</li><li>Both cars have their own engine, gear, tyre and collision sounds. Race music starts loading during setup.</li><li>Open LAN Multiplayer for instructions on racing over your home network with 2–8 players and a full 40-car grid. Only the host needs the game files.</li><li>Wall hits cost more speed across all race modes.</li></ul></article><article><h3>v1.0.18 <span>28 December 2026</span></h3><ul><li>What’s New has moved from Settings to the bottom right of Mode Select. Press W, Triangle or Y, or tap the button.</li><li>Mouse hover now uses a lighter highlight so the active menu option stays clear.</li><li>On small landscape screens, Audio &amp; Display gives Back more room and the Keyboard tab shows more of the next row of bindings.</li><li>Race HUD now remembers your choice between races and browser sessions.</li></ul></article><article><h3>v1.0.17 <span>27 December 2026</span></h3><ul><li>Added two H-shifter options for Manual. Hold keeps your selected gear engaged. Neutral lets you coast and free-rev when you release the gear. Sequential remains the default.</li><li>Select any gear directly with remappable controller buttons, keys or wheel buttons. Hold mode also supports an optional Neutral binding.</li><li>In both H-shifter modes, D-pad down selects reverse at low speed and LB/L1 looks back. You can remap Reverse under Controls → Controller.</li></ul></article><article><h3>v1.0.16 <span>27 December 2026</span></h3><ul><li>Harbour City’s Arcade ending now keeps the race on screen throughout the credits, removing pauses while other circuits loaded. All five course songs appear together in one panel.</li><li>Fixed clipped lettering on the Fort Cairn and Crescent Bay logos and track signs in Safari.</li></ul></article><article><h3>v1.0.15 <span>27 December 2026</span></h3><ul><li>Added optional experimental force feedback for Logitech G920 and G923 Xbox wheels in compatible PC modes. Untested on physical hardware and off by default.</li><li>Added a G PRO compatibility check in Controls → Wheel → Force with optional GitHub reporting, copying and JSON download. The check sends no motor commands. G PRO force feedback remains unavailable.</li></ul></article></template>
+    <template id="software-notices"><small>Licensing</small><p class="software-notice">The Rolling Start MIT licence covers original code owned by Tak-John Cheung. Music, artwork, sound effects, voice recordings, branding and third-party code have separate terms.</p><small>Rolling Start · Original code</small><p class="software-notice">The MIT License
+
+Copyright © 2026 Tak-John Cheung
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</p><small>Three.js</small><p class="software-notice">The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</p><small>Vite module preload polyfill</small><p class="software-notice">MIT License
+
+Copyright (c) 2019-present, VoidZero Inc. and Vite contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</p></template>
+  </body>
+</html>

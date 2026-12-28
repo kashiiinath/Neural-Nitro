@@ -1,0 +1,68 @@
+body #front[data-page=garage]{padding:0;background:none}
+body #front[data-page=garage]>:not(#bay){display:none!important}
+#front #bay{--fire:#ff592e;position:absolute;inset:0;background:linear-gradient(#090b11dc,transparent 21%,transparent 66%,#090b11de);font:600 clamp(12px,1vw,18px)/1.2 Arial,sans-serif;color:#f6f7fb;letter-spacing:.055em;isolation:isolate}
+#bay *{box-sizing:border-box}
+#bay .stage{position:absolute;inset:0;touch-action:none;cursor:grab}
+#bay .stage:active{cursor:grabbing}
+#bay button{appearance:none;border:1px solid transparent;background:transparent;padding:.68em .95em;color:#b8bdc9;font:inherit;text-transform:uppercase;letter-spacing:.055em;cursor:pointer;white-space:nowrap;box-shadow:none;transform:none;border-radius:3px;transition:color .16s,background .16s;touch-action:manipulation}
+#bay button:hover,#bay button:focus-visible{color:white;background:#ffffff18;outline:1px solid #ffffff8c}
+#bay button[aria-pressed=true]{color:white;background:#ffffff13;border-bottom:2px solid var(--fire)}
+#bay nav,#bay .bar{position:absolute;inset:0 3.5% auto;height:10%;display:flex;align-items:center;gap:.6em;border-bottom:1px solid #ffffff26}
+#bay strong{margin-right:auto;font-size:1.28em;font-weight:900;letter-spacing:.16em}
+#bay strong i{font:bold italic 1.6em Arial;letter-spacing:-.1em;color:var(--fire);margin-right:.55em}
+#bay nav button:last-child{margin-left:3%;border:1px solid #ffffff45}
+#bay aside,#bay .options{position:absolute;top:17%;left:3.5%;width:23%;max-height:48%;overflow:auto;scrollbar-width:thin}
+#bay em{color:#ff754b;font:bold .94em Arial;letter-spacing:.2em}
+#bay h1{font:italic 1000 clamp(20px,3.1vw,62px)/1 Arial;letter-spacing:-.045em;margin:.22em 0 .52em}
+#bay dl{margin:0;font-size:.95em}
+#bay dl div{display:flex;justify-content:space-between;border-top:1px solid #ffffff24;padding:.65em 0;gap:.4em}
+#bay dt,#bay p,#bay .bar span{color:#adb4c4}
+#bay dd{font-weight:800;letter-spacing:.02em;margin:0;text-align:right}
+#bay p{font-size:.82em}
+#bay .collection{position:absolute;inset:auto 3.5% 11%;display:grid;gap:.7vh}
+#bay .filters,#bay .rack,#bay .poses{display:flex;gap:.55em;overflow:auto;scrollbar-width:thin}
+#bay .filters button{font-size:.92em}
+#bay .rack button{position:relative;flex:0 0 calc((100% - 2.75em)/6);min-width:105px;background:#151822;border:1px solid #ffffff25;padding:0 0 .62em;overflow:hidden}
+#bay .rack button[aria-pressed=true]{border-color:var(--fire);background:#49251f;box-shadow:inset 0 -2px var(--fire)}
+#bay canvas{position:static!important;display:block;width:100%!important;height:11vh!important;object-fit:contain;margin-bottom:.42em;pointer-events:none}
+#bay .bar{inset:auto 3.5% 0;height:10%;border:0}
+#bay .bar button{background:#222631;border:1px solid #ffffff25;font-size:1.28em;padding:.38em .87em}
+#bay .bar .launch{margin-left:auto;padding:.75em 2em;background:var(--fire);color:#0d0f14;font-weight:1000;font-style:italic;font-size:1.14em}
+#bay .launch:hover{background:#ff845c}
+#bay .options{inset:13% 3.5% 11% auto;max-height:none;width:30%;padding:1.55em;background:#11151eed;border:1px solid #ffffff20;border-radius:6px}
+#bay .options h1{font-size:2em}
+#bay .options button,#bay .poses button{background:#252a35;font-size:.91em;margin:.18em;padding:.76em}
+#bay .options button[aria-pressed=true],#bay .poses button[aria-pressed=true]{background:#f1f2f5;color:#141820;border-color:white}
+#bay fieldset{border:0;border-top:1px solid #ffffff23;margin:1.3em 0;padding:1em 0 0;min-width:0}
+#bay legend{padding-right:1em;color:#aab1c2;font-size:.92em}
+#bay .options .chip{width:2.35em;height:2.35em;border-radius:50%;vertical-align:middle;border:2px solid #ffffff38}
+#bay .chip[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+#bay .options .restore{background:none;color:#ff855e}
+#bay .poses{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);max-width:96%}
+@media(max-aspect-ratio:94/100){
+ #bay strong{display:none}
+ #bay nav{justify-content:space-between;gap:0}
+ #bay nav button,#bay .filters button{padding:.68em .5em;font-size:.9em}
+ #bay nav button:last-child{margin:0}
+ #bay aside{top:49%;width:93%;height:18%}
+ #bay aside h1{display:inline;margin-left:1em;font-size:1.45em}
+ #bay dl{display:grid;grid-template-columns:1fr 1fr;gap:0 1.2em;margin-top:.5em;font-size:.84em}
+ #bay dl div{padding:.45em 0}
+ #bay .options{top:49%;width:93%}
+ #bay .rack button{min-width:128px}
+ #bay canvas{height:8vh!important}
+ #bay .bar span{display:none}
+ #bay .bar .launch{padding:.8em 1.2em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #front #bay{font-size:10px}
+ #bay button,#bay .bar button,#bay .bar .launch{padding:.46em .8em}
+ #bay aside{top:12%;max-height:50%}
+ #bay dl div{padding:.3em 0}
+ #bay h1{font-size:2em;margin:.15em 0}
+ #bay .options{width:33%;padding:.8em}
+ #bay .rack button{padding-bottom:.25em}
+ #bay canvas{height:9vh!important}
+}
+#title-screen:has(#front[data-page=garage]){background:none}
+#bay .options .chip{width:2.1em;height:2.1em;padding:0}
