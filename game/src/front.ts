@@ -1,20 +1,21 @@
+import {PatnaMenu} from './patnaMenu';
 import {modes,order,descriptions} from './modes';
 import {Showroom} from './showroom';
 import {drivers,fleet,heroId} from './motorpool';
-import {remembered,save} from './garage';
+import {remembered,save,vehicle,arcadeChoice,roadChoice} from './garage';
 import {version} from '../package.json';
 import {startScroll,stopScroll} from './menuRepeat';
 import type {MenuLine} from './audio';
 import {practiceSections,sectionMap} from './practice';
 import {backLabel} from './buttons';
-import {Showcase} from './showcase';
+import {Showcase,raceConditions} from './showcase';
 import type {SpeedwayTrack} from './track';
 import './front.css';
 
 type Page = 'garage'|'title'|'mode'|'course'|'section'|'gear'|'settings'|'lan';
 
 
-const headings={garage:'Garage',title:'',mode:'Select mode',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings',lan:'LAN Multiplayer'};
+const headings={garage:'Garage',title:'',mode:'Game modes',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings',lan:'LAN Multiplayer'};
 const previous:Record<Page,Page>={garage:'title',title:'title',mode:'title',course:'mode',section:'course',gear:'course',settings:'mode',lan:'mode'};
 
 export class Front {
@@ -23,9 +24,21 @@ export class Front {
   mode=remembered('mode',order);
   private origin:Page='title';
   private roadSetup=false;
+  readonly patna=new PatnaMenu();
+  private openPatna(manual=this.game.manual()){
+    stopScroll();
+    this.roadSetup=true;
+    this.showroom.choice=roadChoice();
+    this.patna.show(this.choice,manual,()=>this.show('title'),()=>this.show('garage'),()=>this.game.race(10,this.patna.options.manual));
+  }
+  private returnFromPatnaGarage(){
+    this.show('mode');
+    this.openPatna(this.patna.options.manual);
+  }
   private showroom=new Showroom(()=>{
     save('arcade',this.choice+1);
     this.game.paint();this.game.sound(true);
+    if(this.roadSetup&&this.mode===10)return this.returnFromPatnaGarage();
     this.show(this.roadSetup?'gear':'mode');
   },()=>this.input(0,0,false,true));
   get choice(){return this.showroom.choice}
@@ -64,6 +77,8 @@ export class Front {
   private logo=document.querySelector<HTMLElement>('.game-title')!;
   private showcase:Showcase;
   private list=document.createElement('div');
+  private briefing=document.createElement('dl');
+  private previewLine=document.createElement('aside');
   private caption=document.createElement('small');
   private back=document.createElement('button');
   private header=document.createElement('h2');
@@ -89,10 +104,14 @@ export class Front {
     const feature=document.createElement('div');
     feature.className='nn-feature';
     const hero=fleet[heroId],driver=drivers[hero.name];
-    feature.innerHTML='<div class="signature"><b>'+driver.number+'</b><span>'+driver.name+'<i>'+hero.name+'</i></span></div>'+
+    feature.innerHTML='<span class="developer-credit">THIS GAME IS DEVELOPED BY KASHI</span><div class="venue">Patna Marine Drive &nbsp; / &nbsp; Night</div><div class="signature"><b>'+driver.number+'</b><span>'+driver.name+'<i>'+hero.name+'</i></span></div>'+
       '<div class="lineup"><strong>'+(fleet.length+1)+' vehicles</strong><strong>'+this.game.courseCount+' circuits</strong>'+
       '<span>'+[0,5,8,9,10].map(i=>'<i>'+modes[i]+'</i>').join('')+'</span></div>';
 
+    this.previewLine.className='mode-reel';
+    this.previewLine.setAttribute('aria-hidden','true');
+    this.briefing.className='race-brief';this.root.append(this.previewLine,this.briefing);
+    this.caption.setAttribute('aria-live','polite');
     this.root.append(build,news,feature,this.showroom.el);
     this.showcase=new Showcase(x=>this.input(x,0,false,false),()=>this.mirror(),
       ()=>this.input(0,0,true,false),()=>this.input(0,0,false,true),()=>{if(!this.loading)this.game.move(0)});
@@ -181,6 +200,16 @@ export class Front {
     this.footer.querySelector('.key-controls')!.textContent=page==='gear'?'← →   Select　 Enter   Race':'← ↑ ↓ →   Select　 Enter   OK';
     this.root.classList.remove('demo','cut');
     this.header.textContent=headings[page];
+    if(page==='gear'){
+      const track=this.game.track(),c=track.course;
+      const race=this.mode===0||this.mode===5;
+      const car=this.roadSetup?this.choice:race?arcadeChoice():-1;
+      const rows=[['Vehicle',vehicle(car).name],['Start',this.roadSetup?'Standing':'Rolling']];
+      if(race)rows.push(['Grid','39 opponents'],['Laps',String(c.laps)]);
+      if(this.mode===8)rows.push(['Target time','90 seconds']);
+      if(!this.roadSetup)rows.push(['Circuit difficulty',c.difficulty??'?'],['Conditions',raceConditions(track)]);
+      this.briefing.innerHTML=rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('');
+    }
     if(page==='section')this.header.append(this.sectionCount);
     this.logo.hidden=page!=='title';
     if(page==='course'){
@@ -194,16 +223,22 @@ export class Front {
     }
     const choices={garage:[],
       lan:['Download LAN host ↗','Return to modes'],
-      title:['Play now','Garage','Settings'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
+      title:['Play now','Garage','Settings','Game modes'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
       gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
     }[page];
     this.index=page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
     this.list.replaceChildren(...choices.map((label,i)=>{
       const b=document.createElement('button');
       b.textContent=label;
+      if(page==='title')b.onpointerenter=()=>{this.index=i;this.highlight()};
       if(page==='mode'){
         b.setAttribute('aria-label',label);b.dataset.num=String(i+1).padStart(2,'0');
         b.onpointermove=e=>{if(e.pointerType==='mouse'&&this.index!==i){this.index=i;this.highlight()}};
+      }
+      if(page==='settings'){
+        const detail=document.createElement('span');
+        detail.textContent=['Mix / HUD / Camera','Keys / Pad / Wheel','Time trial','Team & licences'][i];
+        b.append(detail);
       }
       if(page==='section'){
         const section=practiceSections(this.game.track())[i];
@@ -265,7 +300,12 @@ export class Front {
   }
   private highlight(){
     if(this.page==='mode'){
-      this.caption.textContent=descriptions[order[this.index]];
+      const id=order[this.index];
+      this.caption.textContent=descriptions[id];
+      const tags=['Grid','Ghost','Sector','Archive','System','Series','Local','LAN host required','Slide','Pursuit','Explore','Workshop'];
+      const routes=['M0 80 L74 16 H215 L285 85 H0','M0 80 Q80 -36 152 45 T300 25','M0 72 L80 72 L120 15 H195 L240 78 H300','M0 85 L75 65 L140 75 L240 14 H300','M0 45 H70 L90 8 L120 90 L155 45 H300','M0 80 L55 30 L108 70 L160 10 L215 70 L268 30 L300 80','M0 20 H110 Q145 20 150 50 T200 80 H300','M0 70 H100 L180 20 H300','M0 85 C270 85 -10 10 300 10','M0 70 L100 70 L155 20 L210 70 H300','M0 80 C100 -90 130 180 300 15','M0 80 L35 52 L95 45 L150 18 H215 L290 80'];
+      this.previewLine.innerHTML='<b>'+tags[id]+'</b><svg viewBox="0 0 300 100"><path d="'+routes[id]+'"/><path d="'+routes[id]+'"/></svg><strong>'+modes[id]+'</strong>';
+
       this.list.children[this.index]?.scrollIntoView({block:'nearest'});
     }
     if(this.page==='section'){
@@ -288,7 +328,23 @@ export class Front {
     if(!this.demo)this.caption.textContent='Loading  /  '+name;
     if(!this.demo)this.root.classList.add('loading');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      if(!this.demo||!this.pending)load();
+      try{
+        if(!this.demo||!this.pending)load();
+      }catch(error){
+        console.error('Circuit load failed',error);
+        this.loading=false;
+        this.pending=undefined;
+        this.root.classList.remove('cut','loading');
+        const modal=document.createElement('dialog');
+        modal.oncancel=e=>e.preventDefault();
+        const retry=document.createElement('button');
+        retry.className='retry-load';
+        retry.textContent=name+' unavailable ? Reload game';
+        retry.onclick=()=>location.reload();
+        modal.append(retry);document.body.append(modal);modal.showModal();
+        retry.focus();
+        return;
+      }
       this.root.classList.remove('cut');
       if(this.page==='course'){
         this.refreshCourse();
@@ -330,6 +386,8 @@ export class Front {
     }
   }
   input(x:number,y:number,ok:boolean,back:boolean,source?:string){
+    if(this.patna.open)return this.patna.input(x,y,ok,back);
+    if(back&&this.page==='garage'&&this.mode===10&&this.roadSetup)return this.returnFromPatnaGarage();
     if(this.confirmingGear)return;
     if(ok||back)stopScroll();
     else if(x&&source&&source!=='Tab'&&this.page!=='title')startScroll(source,x,()=>{
@@ -360,16 +418,17 @@ export class Front {
         // Only a fresh Start resets the circuit. Back and Retry keep the player's choice.
         if(!this.demo&&this.index===1)return this.show('garage');
         if(!this.demo&&this.index===2)return this.show('settings');
-        this.mode=remembered('mode',order);
+        this.mode=this.index===3?0:remembered('mode',order);
         this.show('mode');
         return;
       case 'mode':
         if(order[this.index]===11)return this.show('garage');
         this.mode=order[this.index];
-        if(this.mode===0||this.game.track().patna)this.game.resetCourse();
+        if(this.mode===0||this.mode!==5&&this.game.track().patna)this.game.resetCourse();
         if(![3,4].includes(this.mode))save('mode',this.mode);
         this.game.voice((['arcade','attack','practice',undefined,undefined,'championship'] as const)[this.mode]);
-        if(this.mode===9||this.mode===10){this.roadSetup=true;return this.show('garage')}
+        if(this.mode===10)return this.openPatna();
+        if(this.mode===9){this.roadSetup=true;return this.show('garage')}
         if(this.mode===7)return this.show('lan');
         if(this.mode===6)return this.game.split();
         if(this.mode===3)return this.game.records();

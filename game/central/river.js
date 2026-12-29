@@ -1,0 +1,114 @@
+﻿import * as T from 'three'
+import { Water } from 'three/examples/jsm/objects/Water.js'
+
+export function channel(scene, rows, env, q) {
+  const n = 256,
+    field = new Uint8Array(n * n * 4)
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      let u = (x * Math.PI) / 128,
+        v = (y * Math.PI) / 128,
+        i = (y * n + x) * 4
+      field[i] =
+        128 +
+        9 * Math.sin(u * 7 + v * 4) +
+        4 * Math.cos(13 * u + Math.sin(v) * 4)
+      field[i + 1] =
+        128 +
+        8 * Math.cos(v * 11 + Math.sin(u * 6)) +
+        6 * Math.sin(v * 23 + u * 5)
+      field[i + 2] = 253
+      field[i + 3] = 255
+    }
+  const normals = new T.DataTexture(field, n, n)
+  normals.wrapS = normals.wrapT = T.RepeatWrapping
+  normals.generateMipmaps = true
+  normals.minFilter = T.LinearMipmapLinearFilter
+  normals.magFilter = T.LinearFilter
+  normals.needsUpdate = true
+  const count = rows.length - 1,
+    bands = q >= 2 ? 16 : 6
+  const geo = new T.PlaneGeometry(1, 1, count, bands)
+  for (let j = 0; j <= bands; j++)
+    for (let i = 0; i <= count; i++) {
+      let [x, start, , end] = rows[i]
+      geo.attributes.position.setXYZ(
+        j * (count + 1) + i,
+        x,
+        -T.MathUtils.lerp(start, end, j / bands),
+        0,
+      )
+    }
+  const size = [128, 192, 448, 1024][q]
+  const river = new Water(geo, {
+    textureWidth: size,
+    textureHeight: size,
+    waterNormals: normals,
+    waterColor: 0x536344,
+    sunColor: 0xffe3bd,
+    sunDirection: env.dir,
+    distortionScale: 1.65,
+    fog: true,
+  })
+  river.rotation.x = -Math.PI / 2
+  river.position.y = -2
+  const m = river.material
+  m.uniforms.size.value = 5
+  m.vertexShader =
+    'varying float depthFactor;\n' +
+    m.vertexShader
+      .replace(
+        'mirrorCoord = modelMatrix * vec4( position, 1.0 );',
+        `
+   depthFactor=smoothstep(0.,.29,min(uv.y,1.-uv.y));
+   vec3 wave=position;
+   vec2 d=normalize(vec2(1.,.35));
+   float phase=dot(position.xy,d)*.71-time*2.63;
+   wave.xy+=d*.04*cos(phase)*depthFactor;
+   wave.z+=depthFactor*(.065*sin(phase)+.024*sin(dot(position.xy,vec2(.45,-1.25))-3.52*time));
+   mirrorCoord=modelMatrix*vec4(wave,1.);`,
+      )
+      .replace(
+        'modelViewMatrix * vec4( position, 1.0 )',
+        'modelViewMatrix * vec4( wave, 1.0 )',
+      )
+  m.fragmentShader =
+    'varying float depthFactor;\n' +
+    m.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.035;').replace(
+      'vec3 outgoingLight = albedo;',
+      `
+   vec3 sediment=mix(vec3(.26,.201,.108),waterColor,depthFactor);
+   vec3 outgoingLight=mix(sediment*(.68+.18*noise.y),reflectionSample,reflectance)+specularLight*.33;`,
+    )
+  const renderMirror = river.onBeforeRender
+  let rotation = new T.Quaternion(),
+    prior = new T.Vector3(Infinity, 0, 0)
+  river.onBeforeRender = function (r, world, camera) {
+    if (q === 0 || camera.position.y > 200 || camera.position.z > 825) return
+    if (
+      prior.distanceToSquared(camera.position) < [0, 1, 0.1, 0.001][q] &&
+      rotation.angleTo(camera.quaternion) < 0.003
+    )
+      return
+    rotation.copy(camera.quaternion)
+    prior.copy(camera.position)
+    renderMirror.call(this, r, world, camera)
+  }
+  const fallback = new T.Mesh(
+    geo,
+    new T.MeshStandardMaterial({
+      color: 0x596f66,
+      roughness: 0.24,
+      metalness: 0,
+      normalMap: normals,
+    }),
+  )
+  fallback.rotation.x = river.rotation.x
+  fallback.position.y = -2
+  scene.add(river, fallback)
+  return (t, z, aerial) => {
+    m.uniforms.time.value = t
+    river.visible = q !== 0 && !aerial && z < 805
+    fallback.visible = !river.visible
+  }
+}

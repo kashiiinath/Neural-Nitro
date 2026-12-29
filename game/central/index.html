@@ -1,0 +1,116 @@
+﻿<!doctype html>
+<html>
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width"
+  /><link rel="icon" href="data:," /><title>Central Patna | Neural Nitro</title>
+  <style>
+    body {
+      margin: 0;
+      background: #14212a;
+      color: white;
+      font: 14px system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 2%;
+      border-radius: 10px;
+      background: #10212be6;
+      padding: 12px 16px;
+    }
+    header {
+      top: 3%;
+      border-left: 4px solid #ffba55;
+    }
+    b {
+      color: #ffc369;
+      letter-spacing: 2px;
+    }
+    footer {
+      bottom: 3%;
+    }
+    button,
+    a {
+      color: white;
+      background: #324652;
+      border: 0;
+      padding: 7px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover {
+      background: #966030;
+    }
+    small {
+      position: fixed;
+      right: 1%;
+      bottom: 1%;
+      text-shadow: 1px 1px black;
+    }
+    @media (max-width: 900px) {
+      footer {
+        font-size: 11px;
+        bottom: 5%;
+      }
+    }
+  </style>
+  <style>
+    .study footer,
+    .study header b,
+    .study #speed {
+      display: none;
+    }
+    .study header {
+      font-size: 0;
+      right: 2%;
+      left: auto;
+      padding: 4px;
+      border: 0;
+    }
+    .study select {
+      font-size: 12px;
+    }
+    select {
+      font: inherit;
+      background: #233c49;
+      color: #fff;
+      padding: 4px;
+      border: none;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #10212b;
+      z-index: 2;
+      letter-spacing: 0.14em;
+    }
+  </style>
+  <div id="loading">CENTRAL PATNA　 /　 Loading district…</div>
+  <header>
+    <b>NEURAL NITRO</b>　 CENTRAL PATNA　 /　 DISTRICT PREVIEW　
+    <span id="speed"></span>　<select
+      aria-label="Graphics quality"
+      id="quality"
+    ></select>
+  </header>
+  <footer>
+    WASD / arrows · Space brake · R reset　<span id="views"></span>
+    <a href="/">Original game ↗</a>
+  </footer>
+  <small
+    >© OpenStreetMap contributors · ODbL · openstreetmap.org/copyright</small
+  >
+  <script type="module">
+    import('./drive.js').catch((e) => {
+      console.error(e)
+      document.querySelector('#loading').textContent =
+        'Could not load district • ' + e.message
+    })
+  </script>
+</html>

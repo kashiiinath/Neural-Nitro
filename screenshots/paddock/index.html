@@ -1,0 +1,25 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Nitro · Interface review</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1015;color:#f7f5ed;margin:auto;max-width:1600px;padding:3vw;font:16px/1.5 Arial}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;position:sticky;top:0;background:#0d1015f5;padding:1em 0;z-index:2}
+b{font:italic 900 1.5em Arial;letter-spacing:-.04em;margin-right:auto}i{color:#ff6436}
+select{padding:.75em;font:inherit;background:#202732;color:white;border:1px solid #626e80}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(500px,100%),1fr));gap:2em}
+figure{margin:0}img{width:100%;display:block}figcaption{padding:.6em 0;border-bottom:1px solid #ffffff30}
+p{color:#bfcbd9}h2{margin-top:2em}a:focus{outline:3px solid coral}
+</style>
+<header><b>NEURAL <i>NITRO</i></b><label>Capture size <select><option value="1366">Laptop · 1366 × 768</option><option value="1920">Desktop · 1920 × 1080</option><option value="800">Compact · 800 × 480</option></select></label></header>
+<p>Open a capture to inspect the full frame. Race and menu captures use the local game in Chrome. The timeout and load failure were triggered for testing.</p>
+<main id="screens"></main>
+<h2>Marine Drive &amp; championship</h2>
+<p>1000 × 600 · Scripted laps, a seeded championship and a simulated final timeout.</p>
+<main id="season"></main>
+<script>
+const labels={home:'Home',modes:'Game modes',circuit:'Arcade circuit',garage:'All cars',customize:'Customization',setup:'Race setup',intro:'Opening shot',lights:'Starting grid',race:'Arcade race',pause:'Pause',results:'Timeout results',championship:'Championship calendar',trial:'Time trial',practice:'Practice sections',drift:'Drift competition',explore:'Open world',map:'Navigation map',police:'Police chase',split:'Split screen',lan:'LAN guide',records:'Local records',settings:'Settings',mix:'Audio and display',controls:'Controls',updates:'Release notes',credits:'Credits',loading:'Game loading',recovery:'Load recovery'};
+const draw=(target,prefix,items)=>document.querySelector(target).innerHTML=Object.entries(items).map(([key,title])=>'<figure><a href="'+prefix+key+'.jpg"><img loading="lazy" alt="'+title+'" src="'+prefix+key+'.jpg"></a><figcaption>'+title+'</figcaption></figure>').join('');
+const size=document.querySelector('select');
+size.onchange=()=>draw('#screens',size.value+'/',labels);size.onchange();
+draw('#season','marine-',{preview:'Patna Marine Drive',start:'Race start',finish:'Finish sequence',classified:'Race order and timing',standings:'Round six standings',final:'Final standings'});
+</script></html>

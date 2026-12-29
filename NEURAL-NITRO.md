@@ -1,10 +1,10 @@
 # NEURAL NITRO
 
-Start the local Vite server from game with npm run dev. Select Play Now and choose Open World or Police Chase. Choose a vehicle in All Cars, press Select & Play, then choose Automatic or Manual. The road modes start at rest. Use the configured race controls. Press N or tap the map to set a waypoint. Escape closes the map or pauses driving. The simulation continues while the map is expanded.
+Start the local Vite server from game with `npm run dev`. Choose Play Now and Open World to drive in Central Patna. The separate `/central/` page remains available for visual studies. Police Chase retains its vehicle and transmission screens. Both road modes start at rest and use the configured driving controls. Press N or tap the map to select a waypoint. Escape closes the map or pauses driving.
 
 ## Arcade Race
 
-Choose Play Now, Arcade Race and a course number. Use the arrows, swipe, or select a number directly. Patna GP (Ganga Riverfront Circuit) is the default at 01, followed by Patna Marine Drive, Bluewater Park, Fort Cairn, Redrock Ridge, Crescent Bay and Harbour City. Click the time of day or press up or down to cycle Day, Sunset and Night. Select Track opens transmission selection. The three lighting presets share one layout and record table. World Championship retains the original five venues and adds Patna GP and Patna Marine Drive before the Harbour City finale.
+Choose Play Now, Arcade Race and a course number. Use the arrows, swipe, or select a number directly. Patna GP (Ganga Riverfront Circuit) is the default at 01, followed by Patna Marine Drive, Bluewater Park, Fort Cairn, Redrock Ridge, Crescent Bay and Harbour City. Click the time of day or press up or down to cycle Day, Sunset and Night. Select Track opens transmission selection. The three lighting presets share one layout and record table. World Championship runs six rounds in order — Patna GP, Patna Marine Drive, Bluewater Park, Fort Cairn, Redrock Ridge and Crescent Bay. Harbour City remains available in Arcade.
 
 | Course | Lap length | Turns | Laps | Setting |
 | --- | ---: | ---: | ---: | --- |
@@ -18,11 +18,11 @@ Choose Play Now, Arcade Race and a course number. Use the arrows, swipe, or sele
 
 ### Patna Marine Drive / Ganga Night Run
 
-Select 02 in Arcade or reach round six in the seven-round World Championship after Patna GP. Both modes load the same route. Six timed gates precede the finish. The course has four hairpins, two river crossings and an east bank underpass. The standard finish order and points apply. A seven-win season awards 350 points. Seven-round bests use rollingstart.world.v3. Earlier records remain in rollingstart.world.v1 and rollingstart.world.v2.
+Select 02 in Arcade or reach round two in the six-round World Championship after Patna GP. Both modes load the same route. Six timed gates precede the finish. The course has four hairpins, two river crossings and an east bank underpass. The standard finish order and points apply. A six-win season awards 300 points. The current season and six-round bests use nn.world.patna-six.v1. Progress resumes from the start of the next unfinished race. Retire clears the run after confirmation. Archived seven-round bests remain in rollingstart.world.v3. Earlier records remain in rollingstart.world.v1 and rollingstart.world.v2.
 
 The night course uses original procedural geometry and generated canvas textures in marineScene.ts. The river shader approximates reflected moonlight and the illumination of the piers and shoreline. It does not render an additional scene camera. The existing game code and Three.js carry MIT notices in LICENSE and THREE-LICENSE.txt. No new external models, photographs, music or recordings are required.
 
-Run node tests/marine.mjs with Chrome, Playwright Core and Vite on port 5173 for timed Arcade and Championship laps, a shared track instance check, the handoff to Harbour City and a simulated last-round timeout. Run node tests/season.mjs for seven consecutive rounds with a scripted driver. The driver receives steering, throttle and brake inputs. The browser tests advance fixed simulation steps and render selected frames.
+Run node tests/marine.mjs with Chrome, Playwright Core and Vite on port 5173 for timed Arcade and Championship laps, a shared track instance check, the handoff to Bluewater Park and a simulated last-round timeout. Run node tests/season.mjs for six consecutive rounds with a scripted driver. The driver receives steering, throttle and brake inputs. The browser tests advance fixed simulation steps and render selected frames.
 
 Lengths use the game spline measured after smoothing and elevation. Turn counts group continuous same-direction bends, separating them after a straight longer than 52 m or a direction change. The setting names for the original courses are fictional descriptions.
 
@@ -30,7 +30,16 @@ The Patna lap starts by the stands, passes the Maidan and Golghar, then climbs o
 
 From game, run `node tests/circuits.cjs` for the six-course lap and AI tests. With Vite on port 5173, Chrome and Playwright Core available, run `node tests/atlas.mjs` for preview selection, lighting, grid, portrait layout and a full night race. The browser harness isolates the animation loop for repeatable simulation and tests camera samples separately from the continuous race.
 
-## Northbank / Open World
+## Central Patna / Open World
+
+Select a starting location, Day or Night, Clear, Rain or Fog, and AT or MT. The large image and cards show captures from the district. The vehicle button opens Garage. Choose Select & Play to return, then Enter City. The five starts are on the roads beside Golghar, Gandhi Maidan, Sabhyata Dwar, Ganga Riverfront and Ashok Rajpath. The map covers a 2,008 by 1,994 metre slice. Streets end at its boundary. Road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL.
+
+The map and developer cameras suspend driving in Central Patna. F6 toggles free camera. Use WASD to move, arrows to look, Q and E to descend and ascend, and left Shift for high speed. F7 toggles the overhead view. Select a waypoint on the expanded map to plot a route. Traffic follows a two-way graph with simplified junction behaviour. Weather affects lighting and surfaces. Vehicle handling is unchanged.
+
+## Northbank / Legacy Open World
+
+Choose Legacy map · Northbank in the top right to launch the original map with the selected vehicle and transmission. This bypasses the Central Patna asset loader. The next Open World launch defaults to Central Patna. Northbank retains live simulation while the map is open.
+
 
 The road grid spans 6,000 by 4,800 metres with 195 junctions. The summed planar edge lengths are 148.15 km before mountain bends and elevation. The nominal grid dimensions exclude distant scenery and the lateral mountain bends. The map includes Central Towers, the Arts Quarter, Hillcrest housing, West Docks, Farm Valley, Summit Pass and Pine Forest. Fuel canopies, a lookout, underpasses, bridges, and highway corridors are part of the continuous world.
 

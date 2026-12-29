@@ -1,7 +1,7 @@
 import {TOP_KPH} from './physics';
 import * as T from 'three';
 import {PLAYER_LIVERY,AI_LIVERIES,createStockCarMesh} from './carMesh';
-import {motor,fleet,buildFor} from './motorpool';
+import {motor,fleet,buildFor,heroId} from './motorpool';
 
 export const paints=[PLAYER_LIVERY,...AI_LIVERIES.slice(0,3)];
 
@@ -14,7 +14,12 @@ export const selectedPaint=()=>paints[remembered('paint',paints.map((_,i)=>i))];
 
 
 export const stock={name:'Stock Car',type:'Circuit racer',drive:1,turn:1,brake:1,top:TOP_KPH.AT};
+export const garageIds=[-1,...fleet.map((_,i)=>i)];
 export const vehicle=(id:number)=>id<0?stock:fleet[id];
+export function arcadeChoice(){
+  try{if(localStorage.getItem('nn.arcade')!==null)return roadChoice()}catch{}
+  return heroId;
+}
 export const roadChoice=()=>remembered('arcade',[0,1,2,3,4,5])-1;
 export const cameraState=()=>({angle:1.02,zoom:1,elevation:.16,orbit:false,section:0,revision:0});
 export type CameraState=ReturnType<typeof cameraState>;

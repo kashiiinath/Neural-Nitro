@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),ts=require('typescript'),fs=require('
 const cache={three:require('three'),'./courseProps':{},'./fort':{},'./canyon':{},'./riviera':{},'./harbourScene':{},'./buttons':{},'./units':{}};
 const document={querySelector:()=>null,createElement:()=>({setAttribute(k,v){this[k]=v}})};
 function load(id){
+  if(id.startsWith('three/'))return require(id);
   if(cache[id])return cache[id];
   const result=cache[id]={};
   const source=fs.readFileSync('src/'+id+'.ts','utf8');

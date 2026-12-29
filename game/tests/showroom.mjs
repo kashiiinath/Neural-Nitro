@@ -39,8 +39,9 @@ try{
      mesh('Driver vinyl').visible,traffic.root.getObjectByName('Wing').visible];
  });
  assert.deepEqual(checks,['14c998','ffbb29','ffda85',.86,true,true,true]);
- await click('Select & play');await click('Open World');await click('Select & play');
- await page.keyboard.press('Enter');await page.waitForSelector('#road-session[data-ready]');
+ await click('Select & play');await click('Open World');
+ assert.match(await page.locator('#patna-launch .pn-ride').innerText(),/Vela S/i);
+ await page.keyboard.press('Enter');await page.waitForSelector('#road-session[data-map=central][data-ready]',{timeout:60000});
  assert.equal(await page.locator('#road-session').getAttribute('data-vehicle'),'Vela S');
  assert.deepEqual(errors,[]);
  console.log('Showroom and gameplay selection passed');

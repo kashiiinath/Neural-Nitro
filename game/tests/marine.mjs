@@ -76,22 +76,31 @@ try{
  await snap('finish');
  await page.evaluate(()=>{
    const g=game;
-   g.showResults();g.returnToTitle();g.front.mode=5;
+   g.showResults();
+ });
+ assert.equal(await page.locator('#classification li').count(),40);
+ await page.waitForTimeout(600);await snap('classified');
+ await page.evaluate(()=>{
+   const g=game;
+   g.returnToTitle();g.front.mode=5;
    g.cup.start('AT',false);
    const order=Array.from({length:40},(_,i)=>i);
-   for(let j=0;j<5;j++)g.cup.finish(order);
+   g.cup.finish(order);
    g.nextRound();
  });
  assert.equal(await page.evaluate(()=>game.track===marineLayout),true);
- const cup=await drive(18000);console.log('Round six',cup);
+ const cup=await drive(18000);console.log('Round two',cup);
  assert.equal(cup[0],'runout');
  await page.evaluate(()=>{game.showResults();game.continueResults()});
  await page.waitForTimeout(600);await snap('standings');
- assert.match(await page.locator('#world').innerText(),/harbour city/i);
+ assert.match(await page.locator('#world').innerText(),/bluewater park/i);
  await page.locator('#world footer button').first().click();
- assert.equal(await page.evaluate(()=>game.track.course.id),'harbour');
- await page.evaluate(()=>{game.finishRace(true);game.continueResults()});
- assert.equal(await page.evaluate(()=>game.cup.active.rounds.length),7);
+ assert.equal(await page.evaluate(()=>game.track.course.id),'777');
+ for(let i=2;i<6;i++){
+   await page.evaluate(()=>{game.finishRace(true);game.continueResults()});
+   if(i<5)await page.locator('#world footer button').first().click();
+ }
+ assert.equal(await page.evaluate(()=>game.cup.active.rounds.length),6);
  assert.match(await page.locator('#world').innerText(),/final standings/i);
  await page.waitForTimeout(600);await snap('final');
  assert.deepEqual(errors,[]);

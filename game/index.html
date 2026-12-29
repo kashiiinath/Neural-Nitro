@@ -25,11 +25,23 @@
     <meta name="twitter:image:alt" content="Redline #42 races past the floodlit grandstands of Harbour City.">
     <link rel="stylesheet" href="/src/style.css" />
   <link rel="stylesheet" href="/src/nitro.css" />
-  <link rel="stylesheet" href="/src/broadcast.css" /></head>
+  <link rel="stylesheet" href="/src/broadcast.css" /><link rel="stylesheet" href="/src/paddock.css" /></head>
   <body>
     <div id="boot" role="status">
       <h1 class="game-title" aria-label="NEURAL NITRO"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 310"><svg width="104" height="56" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 60"><path fill="#f7f5ef" d="M0 55 14 5h15l12 26 7-26h14L48 55H34L21 29l-7 26Z"/><path fill="#ff5024" d="M52 55 66 5h15l11 26 7-26h13L99 55H85L73 29l-7 26Z"/></svg><g font-family="Arial Black,Arial,sans-serif" font-weight="1000" transform="skewX(-12)" letter-spacing="-8"><text x="26" y="162" font-size="134" fill="#f7f5ef" textLength="595" lengthAdjust="spacingAndGlyphs">NEURAL</text><text x="48" y="294" font-size="171" fill="#ff5024" textLength="589" lengthAdjust="spacingAndGlyphs">NITRO</text></g><text x="133" y="37" fill="#fff" font-family="Arial" font-weight="bold" font-size="22" letter-spacing="5">RACE BEYOND LIMITS.</text></svg></h1>
-      <span>LOADING</span>
+      <span>Preparing Marine Drive</span>
+      <button hidden onclick="location.reload()">Reload game</button>
+      <script>
+        function bootFailure(){
+          const boot=document.getElementById('boot');
+          if(!boot)return;
+          boot.querySelector('span').textContent='Unable to load the game. Check your connection and WebGL.';
+          const retry=boot.querySelector('button');
+          retry.hidden=false;
+          retry.focus();
+        }
+        window.addEventListener('error',bootFailure);
+      </script>
     </div>
     <div id="app">
       <canvas id="game-canvas" aria-label="Patna Marine Drive race"></canvas>
@@ -196,6 +208,6 @@
       </div>
     </div>
 
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/main.ts" onerror="bootFailure()"></script>
   </body>
 </html>

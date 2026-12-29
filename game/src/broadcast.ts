@@ -60,6 +60,8 @@ export class Broadcast {
     const fields=this.stats.getElementsByTagName('span');
     write(fields[0],Number.isFinite(best)?formatTime(best):'--:--.--');
     write(fields[1],done+'/'+count);
+    const percent=count?Math.min(100,100*done/count):0;
+    this.stats.style.setProperty('--cleared',percent+'%');
   }
   position(rank:number,time:number){
     if(rank===this.rank){this.since=time;return}
@@ -87,7 +89,7 @@ export class Broadcast {
       const cut=grid?Math.min(Math.abs(this.hold-1.2),this.hold):Math.min(5-left,Math.abs(left-4.15));
       this.slate.style.backgroundColor='rgba(5,9,16,'+(.78*(1-ease(cut,0,.13)))+')';
       const caption=wide?track.course.name:grid?'40 CARS  /  '+p.totalLaps+' LAPS':rival?'ROLLING START':this.entry;
-      write(this.slate.querySelector('small')!,wide?'NEURAL NITRO   /   ARCADE':grid?'STARTING GRID':rival?'ON TRACK':'PLAYER');
+      write(this.slate.querySelector('small')!,wide?'ARCADE   /   '+(track.totalLength/1000).toFixed(2)+' KM':grid?'STARTING GRID   /   P'+this.rank:rival?'ON TRACK':'PLAYER');
       write(this.slate.querySelector('strong')!,caption);
       let eye:T.Vector3,aim:T.Vector3;
       if(grid){

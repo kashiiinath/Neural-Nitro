@@ -3,7 +3,7 @@ import {driveCredits} from './credits';
 import {parade,type ParadeScene} from './podium';
 import {Championship,standings,YOU,points,type Season} from './championship';
 import {AI_LIVERIES,PLAYER_LIVERY} from './carMesh';
-import {backLabel} from './buttons';
+import {cupEntry,entryName,roundInfo,progress,digits,calendarRow} from './season';
 import './world.css';
 
 const driver=(id:number)=>id===YOU?PLAYER_LIVERY:AI_LIVERIES[id];
@@ -22,7 +22,7 @@ export class World {
   private back=()=>{};
   private turn?:(dir:number)=>void;
   get open(){return !this.root.hidden}
-  constructor(private cup:Championship,private courses:{id:string,name:string}[],private sound:(ok:boolean)=>void,private scene:()=>ParadeScene){
+  constructor(private cup:Championship,private courses:{id:string,name:string,laps:number}[],private sound:(ok:boolean)=>void,private scene:()=>ParadeScene){
     this.root.id='world';this.root.hidden=true;
     document.body.append(this.root);
   }
@@ -30,7 +30,7 @@ export class World {
   private reset(){
     stopScroll();
     this.cleanup?.();this.cleanup=undefined;
-    this.root.classList.remove('ceremony','standings','cup-menu');
+    this.root.className='';
   }
   close(){this.reset();this.root.hidden=true;this.root.replaceChildren()}
   input(dx:number,dy:number,ok:boolean,back:boolean,source?:string){
@@ -38,6 +38,7 @@ export class World {
     if(back){this.sound(true);this.back();return}
     if(ok){buttons[this.index]?.click();return}
     if(!dx&&!dy)return;
+    if(this.root.classList.contains('schedule')&&dy&&!matchMedia('(max-aspect-ratio:11/10)').matches){dx=dy*2;dy=0}
     if(!dy&&buttons.length===1)return;
     this.sound(false);
     if(dx&&!dy&&source)startScroll(source,dx,()=>this.input(dx,0,false,false),true);
@@ -45,6 +46,7 @@ export class World {
     if(this.turn&&dy)return this.turn(dy);
     this.index=(this.index+(dx||dy)+buttons.length)%buttons.length;
     buttons.forEach((b,i)=>b.classList.toggle('chosen',i===this.index));
+    buttons[this.index]?.scrollIntoView?.({block:'nearest'});
   }
   private draw(title:string,subtitle:string,body:string,choices:Choice[],back:()=>void,turn?:(dir:number)=>void){
     this.reset();this.index=0;this.back=back;this.turn=turn;
@@ -54,47 +56,111 @@ export class World {
       const b=document.createElement('button');
       b.textContent=label;b.classList.toggle('chosen',i===0);
       b.onclick=()=>{this.sound(true);action()};
+      b.onfocus=()=>{this.index=i;this.root.querySelectorAll('footer button').forEach(el=>el.classList.toggle('chosen',el===b))};
       this.root.querySelector('footer')!.append(b);
     });
   }
   menu(start:(mirror:boolean)=>void,exit:()=>void){
-    const choices:Choice[]=[['Standard',()=>start(false)],['Mirror',()=>start(true)]];
-    const records=['AT','MT','AT-M','MT-M'].map(id=>{
-      const r=this.cup.records[id];
-      return '<span>'+id.split('-')[0]+'<b>'+(r?'P'+r.place+' • '+r.total+' pts':'—')+'</b></span>';
-    }).join('');
-    this.draw('World Championship',this.courses.length+' rounds • 40 drivers',
-      '<button class="menu-back">'+backLabel()+'</button>'+
-      '<section class="cup-records"><small>Personal bests</small><aside>'+records+'</aside></section>',choices,exit);
-    this.root.classList.add('cup-menu');
-    this.root.querySelector<HTMLButtonElement>('.menu-back')!.onclick=()=>this.input(0,0,false,true);
+    const s=this.cup.saved,n=s?.rounds.length??0;
+    const entry=s?.entry??cupEntry(),pilot=entryName(entry);
+    const status=progress(s);
+    const total=this.courses.length;
+    const season='Season '+digits(this.cup.completed+1);
+    const identity=pilot.name+' #'+pilot.number+' · '+pilot.model;
+    const leader=status.leader===YOU?pilot.name:status.leader!==undefined?name(status.leader):'—';
+    const shell=(view:string,i:number)=>{
+      this.root.classList.add('season',view);
+      this.root.dataset.venue=this.courses[i].id;
+    };
+    const overview=()=>{
+      const c=this.courses[n],v=roundInfo(c.id);
+      const actions:Choice[]=[[s?'Resume round':'Start season',()=>preview(n)],['Race calendar',calendar],
+        ['Driver standings',()=>this.board(overview,exit,()=>{},undefined,undefined,s??{gear:'AT',mirror:false,rounds:[],entry})],
+        ['Personal bests',records],['Main menu',exit]];
+      if(s)actions.push(['Retire',retire]);
+      this.draw('World Championship',season+'  /  Round '+digits(n+1)+' of '+digits(total),
+        '<div class="season-copy"><div class="identity">'+identity+'</div>'+
+        '<div class="totals"><div><small>Position</small>'+status.position+'</div><div><small>Points</small>'+status.total+'</div><div><small>Completed</small>'+n+' / '+total+'</div></div>'+
+        (n?'<p>Leader · '+leader+' &nbsp; / &nbsp; Gap · '+status.gap+' pts</p>':'')+
+        '<small>Up next &nbsp; / &nbsp; Round '+digits(n+1)+'</small><h3>'+c.name+'</h3><p>'+v.subtitle+' · '+v.condition+' · '+v.length+'</p></div>',actions,exit);
+      shell('season-home',n);
+    };
+    const records=()=>{
+      const recordList=(cup:Championship)=>['AT','MT','AT-M','MT-M'].map(key=>{
+        const r=cup.records[key];
+        return '<div><small>'+key.replace('-M',' Mirror')+'</small>'+(r?'P'+r.place+' · '+r.total+' pts':'—')+'</div>';
+      }).join('');
+      this.draw('Personal bests',season,'<div class="season-copy"><small>Six rounds</small><div class="totals">'+recordList(this.cup)+'</div><small>Seven rounds · Archive</small><div class="totals">'+recordList(new Championship(7))+'</div></div>',[['Championship home',overview]],overview);
+      shell('archive',n);
+    };
+    const retire=()=>{
+      this.draw('Retire from season?',season,'<p>This clears the current six-round run. Personal bests will stay.</p>',
+        [['Cancel',overview],['Retire',()=>{this.cup.retire();exit()}]],overview);
+      shell('retirement',n);
+    };
+    const calendar=()=>{
+      const choices:Choice[]=this.courses.map((c,i)=>[c.name,()=>preview(i)]);
+      choices.push(['Championship home',overview]);
+      this.draw('Race calendar',season+'  /  '+n+' complete · '+(total-n)+' remaining','',choices,overview);
+      shell('schedule',n);
+      this.root.querySelectorAll('footer button').forEach((b,i)=>{
+        if(i===total)return;
+        b.innerHTML=calendarRow(this.courses[i],i,s);
+        b.classList.toggle('chosen',i===n);
+        if(i===n)b.setAttribute('aria-current','step');
+      });
+      this.index=n;
+    };
+    const preview=(i:number)=>{
+      const c=this.courses[i],v=roundInfo(c.id),order=s?.rounds[i];
+      const state=order?'Result · '+(order[40]===-1?'DNF':'P'+(1+order.indexOf(YOU))):i===n?'Current round':'Upcoming · Complete round '+digits(i)+' first';
+      const choices:Choice[]=[];
+      if(i===n){
+        if(s)choices.push(['Race now · '+layout(s),()=>start(s.mirror)]);
+        else choices.push(['Standard',()=>start(false)],['Mirror',()=>start(true)]);
+      }
+      choices.push(['Previous',()=>preview((i+total-1)%total)],['Next',()=>preview((i+1)%total)],['Race calendar',calendar],['Home',overview]);
+      this.draw(c.name,season+'  /  Round '+digits(i+1)+'  /  '+state,
+        '<div class="season-copy"><div class="identity">'+v.subtitle+'</div><p>'+v.location+'</p>'+
+        '<div class="totals"><div><small>Length</small>'+v.length+'</div><div><small>Conditions</small>'+v.condition+'</div><div><small>Race</small>'+c.laps+(c.laps===1?' lap':' laps')+'</div></div>'+
+        '<small>'+identity+' · 39 opponents</small><p>'+status.position+' · '+status.total+' pts</p></div>',choices,calendar);
+      shell('round-preview',i);
+    };
+    overview();
   }
-  board(next:()=>void,exit:()=>void,onPodium:()=>void,thanks=()=>{}){
-    const s=this.cup.active!,rows=standings(s),n=s.rounds.length,final=n===this.courses.length;
+
+
+  board(next:()=>void,exit:()=>void,onPodium:()=>void,thanks=()=>{},home?:()=>void,view?:Season){
+    const s=view??this.cup.active!,rows=standings(s),n=s.rounds.length,final=n===this.courses.length;
     const me=rows.findIndex(r=>r.id===YOU),player=rows[me];
-    const caption=layout(s)+' • Round '+n+'/'+this.courses.length;
+    const pilot=s.entry?entryName(s.entry):{name:'YOU',model:'Stock Car',number:'42'};
+    const caption=n?layout(s)+' · Round '+n+'/'+this.courses.length+' · '+(this.courses.length-n)+' remaining':'Season grid · 40 drivers';
+    const label=(id:number)=>id===YOU?pilot.name:name(id);
     const size=10;
     const prior=n>1?standings({...s,rounds:s.rounds.slice(0,-1)}):[];
     const ranks=new Map(prior.map((r,i)=>[r.id,i]));
     const gap=rows[0].total-player.total;
     const lead=player.total-rows[1].total;
-    const margin=me?(gap?gap+' pts behind '+name(rows[0].id):'Tied with '+name(rows[0].id)):
+    const margin=!n?'No races completed':me?(gap?gap+' pts behind '+name(rows[0].id):'Tied with '+name(rows[0].id)):
       (lead?'Leading by '+lead+' pts':'Leading on countback');
-    const summary='<section class="cup-summary"><small>Your standing</small><strong>P'+(me+1)+' <b>'+player.total+' pts</b></strong><span>'+margin+'</span></section>';
+    const summary='<section class="cup-summary"><small>'+pilot.name+' #'+pilot.number+'</small><strong>'+(n?'P'+(me+1):'—')+' <b>'+player.total+' pts</b></strong><span>'+margin+'</span></section>';
     let first=0;
-    const retire=()=>this.draw('Retire from championship?',caption,
+    const retire=()=>{this.draw('Retire from championship?',caption,
       '<p>You’ll lose this run. Your personal bests will stay.</p>',
-      [['Cancel',show],['Retire',exit]],show);
+      [['Cancel',show],['Retire',()=>{this.cup.retire();exit()}]],show);
+      this.root.classList.add('season','retirement');this.root.dataset.venue=this.courses[n].id;
+    };
     const show=()=>{
       const drivers=rows.map(({id,total,places},rank)=>{
         const p=places[n-1],car=driver(id);
         const change=(ranks.get(id)??rank)-rank;
         const movement=change>0?'▲ '+change:change<0?'▼ '+(-change):'–';
         return '<li class="cup-row'+(id===YOU?' you':'')+'" data-change="'+change+'">'+
-          '<i>'+String(rank+1).padStart(2,'0')+'</i><span class="medal">'+(cups[rank]??'')+'</span>'+
-          '<em style="border-color:'+car.primary+'">#'+car.number+'</em><strong>'+name(id)+'</strong>'+
+          '<i>'+(n?String(rank+1).padStart(2,'0'):'—')+'</i><span class="medal">'+(n?cups[rank]??'':'')+'</span>'+
+          '<em style="border-color:'+car.primary+'">#'+(id===YOU?pilot.number:car.number)+'</em><strong>'+label(id)+'</strong>'+
+          '<span>'+(id===YOU?pilot.model:'Stock Car')+'</span><span>'+places.filter(p=>p===1).length+'</span><span>'+places.filter(p=>p<=3).length+'</span><span>'+places.filter(p=>p<=40).length+'</span>'+
           '<span class="shift '+(change>0?'up':change<0?'down':'')+'">'+movement+'</span>'+
-          '<span class="earned">'+(p===41?'DNF':'+'+points(p))+'</span><b>'+total+'</b></li>';
+          '<span class="earned">'+(!n?'—':p===41?'DNF':'+'+points(p))+'</span><b>'+total+'</b></li>';
       });
       const data=()=>{
         const visible=drivers.slice(first,first+size);
@@ -115,11 +181,11 @@ export class World {
           }
         }
       };
-      const labels='<section class="cup-row cup-labels"><span>Pos</span><span></span><span>Car</span><span>Driver</span><span>Move</span><span>Round</span><span>Total</span></section>';
-      this.draw(final?'Final standings':'Standings',caption,summary+labels+
+      const labels='<section class="cup-row cup-labels"><span>Pos</span><span></span><span>No.</span><span>Driver</span><span>Vehicle</span><span>Wins</span><span aria-label="Podiums"><span class="wide-label">Podiums</span><span class="short-label">Top 3</span></span><span aria-label="Finished rounds"><span class="wide-label">Finished</span><span class="short-label">Fin</span></span><span>Move</span><span>Round</span><span>Total</span></section>';
+      this.draw(final?'Final standings':'Driver standings',caption,summary+labels+
         '<ol aria-label="Championship standings">'+data()+'</ol>'+
-        (final?'':'<p>Next • '+this.courses[n].name+' • Grid P40</p>'),
-        final?[['Victory drive',ceremony]]:[['Next round',next],['Retire',retire]],final?ceremony:retire,turn);
+        (final?'<p>Champion · '+label(rows[0].id)+' · '+rows[0].total+' pts</p>':'<p>Next · '+this.courses[n].name+' · Grid P40</p>'),
+        view?[['Championship home',next]]:final?[['Trophy',winner]]:[['Next round',next],...(home?[[ 'Home',home] as Choice]:[]),['Retire',retire]],view?next:final?winner:home??retire,turn);
       this.root.classList.add('standings');
       const list=this.root.querySelector('ol')!;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,16 +217,26 @@ export class World {
         if(Math.abs(touchY-y)>=list.clientHeight/size){turn(touchY-y);touchY=y}
       };
     };
+    const winner=()=>{
+      if(!final)return;
+      const champion=rows[0];
+      const podium=rows.slice(0,3).map((row,i)=>'<div><small>P'+(i+1)+' · '+row.total+' pts</small>'+label(row.id)+' #'+(row.id===YOU?pilot.number:driver(row.id).number)+'</div>').join('');
+      this.draw('World champion','Final · '+n+' rounds',
+        '<div class="season-copy"><h3>'+label(champion.id)+'</h3><div class="totals">'+podium+'</div><p>Your finish · P'+(me+1)+' · '+player.total+' pts</p></div>',
+        [['Victory drive',ceremony],['Standings',show],['Main menu',next]],show);
+      this.root.classList.add('season','winner');
+      this.root.dataset.venue=this.courses[n-1].id;
+    };
     const ceremony=()=>{
       onPodium();
-      const top=rows.slice(0,3).map(row=>({car:driver(row.id),label:name(row.id),points:row.total}));
+      const top=rows.slice(0,3).map(row=>({car:driver(row.id),label:label(row.id),points:row.total}));
       const description=top.map((w,i)=>(i+1)+'. '+w.label+' '+w.points+' points').join(', ');
       const roll=driveCredits.map(({role,name,detail})=>
         '<div><small>'+role+'</small><strong>'+name+'</strong>'+
         (detail?'<span>'+detail+'</span>':'')+'</div>').join('');
       this.draw(me===0?'World Champion!':'World Championship',layout(s)+' • Final',
         '<div class="stage" role="img" aria-label="'+description+'"></div>'+
-        '<section class="drive-credits" aria-label="Credits"><div>'+roll+'</div></section><p>#42 • P'+(me+1)+' • '+player.total+' points</p>',
+        '<section class="drive-credits" aria-label="Credits"><div>'+roll+'</div></section><p>'+pilot.name+' #'+pilot.number+' • P'+(me+1)+' • '+player.total+' points</p>',
         [['Skip',next]],next);
       this.root.classList.add('ceremony');
       const header=this.root.querySelector('header')!;
@@ -180,7 +256,7 @@ export class World {
         if(elapsed>=28)return next();
         const offset=reduced?Math.max(0,Math.round(position)):position;
         strip.style.transform='translate3d(0,'+(25-50*offset)+'%,0)';
-      });
+      },me<3?{place:me,entry:s.entry}:undefined);
     };
     show();
   }

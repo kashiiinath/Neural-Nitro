@@ -1,9 +1,9 @@
-import {cameraState,paints,remembered,roadChoice,save,vehicle} from './garage';
-import {buildFor,saveBuild,palette,drivers,carDriver,fleet,type Build} from './motorpool';
+import {garageIds as ids,cameraState,paints,remembered,roadChoice,save,vehicle} from './garage';
+import {buildFor,saveBuild,palette,drivers,carDriver,type Build} from './motorpool';
 import {TOP_KPH} from './physics';
 import './showroom.css';
 
-const ids=[-1,...fleet.map((_,i)=>i)];
+
 const category=['Stock Cars','Supercars','Muscle Cars','Rally Cars','Sports Cars','Sports Cars'];
 const colors=['Flame','Saffron','Jade','Sky','Cobalt','Violet','Ice','Steel','Carbon'];
 const groups=['Paint','Wheels','Body','Livery','Lights'];
@@ -83,7 +83,7 @@ export class Showroom{
       case 3:content=row('Neural Nitro Racing','driver',['Clean',...Object.values(drivers).map(d=>'#'+d.number+' '+d.name)],Object.keys(drivers).indexOf(carDriver(id))+1)+(id<=2?toggle('Racing stripes','bands'):'');break;
       case 4:content=row('Headlight tone','lights',['White','Ice blue','Amber']);break;
     }
-    return '<div class="groups">'+tabs+'</div>'+content+this.button('Restore factory',()=>{
+    return '<div class="groups">'+tabs+ '</div><p class="edit-hint">'+['Choose body and accent colours','Choose rim design and finish','Fit or remove components','Select a driver and race number','Choose headlight colour'][this.group]+'</p>'+content+this.button('Restore factory',()=>{
       saveBuild(id,{});c.revision++;this.render();
     },false,'class="restore"');
   }
@@ -97,11 +97,15 @@ export class Showroom{
       c.section=i;if(i===0)this.filter='All cars';this.pose(0);this.group=0;this.render();
     },s===i)).join('');
     const stats=[['Top speed',id<0?TOP_KPH.AT+' AT / '+TOP_KPH.MT+' MT':car.top+' km/h'],
-      ['Acceleration',car.drive+'&times;'],['Handling',car.turn+'&times;'],['Braking',car.brake+'&times;'],['Grip','Dynamic'],['Weight','Unspecified']];
+      ['Acceleration',car.drive+'&times;'],['Handling',car.turn+'&times;'],['Braking',car.brake+'&times;'],];
     let panel='';
     if(s===0){
-      panel='<aside><em>'+car.type+'</em><h1>'+car.name+'</h1><dl>'+stats.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+
-        '</dl><p>'+(id<0?'Solo speed in km/h':'Street tuning')+' &middot; &times; baseline</p></aside>'+
+      panel='<aside><em>'+car.type+'</em><h1>'+car.name+'</h1><dl>'+stats.map(([k,v],i)=>{
+        const key=(['top','drive','turn','brake'] as const)[i];
+        const ratio=car[key]/Math.max(...ids.map(n=>vehicle(n)[key]));
+        return '<div style="--rating:'+ratio*100+'%"><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+      }).join('')+
+        '</dl><p>'+(id<0?'Solo speed in km/h':'Street tuning')+' &middot; bars vs fleet max</p></aside>'+
         '<div class="collection"><div class="filters">'+['All cars',...new Set(category)].map(cat=>this.button(cat==='All cars'?'All '+ids.length:cat,()=>{
           this.filter=cat;this.change(this.visible().includes(id)?id:this.visible()[0]);
         },this.filter===cat)).join('')+'</div><div class="rack">'+this.visible().map(i=>

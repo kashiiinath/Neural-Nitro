@@ -1,0 +1,203 @@
+{
+  "tier": "high",
+  "info": {
+    "firstSceneMs": 11631,
+    "renderer": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "requests": 55,
+    "assets": [
+      [
+        "map.json?t=1798561899189&import",
+        38426,
+        34
+      ],
+      [
+        "golghar.glb",
+        1487036,
+        21
+      ],
+      [
+        "gateway.glb",
+        224032,
+        7
+      ],
+      [
+        "memorial.glb",
+        924544,
+        16
+      ],
+      [
+        "kloppenheim_05_puresky_2k.hdr",
+        3966045,
+        315
+      ],
+      [
+        "fronts.glb",
+        635792,
+        45
+      ],
+      [
+        "branch_diff.jpg",
+        449977,
+        40
+      ],
+      [
+        "branch_nor_gl.jpg",
+        581596,
+        44
+      ],
+      [
+        "branch_arm.jpg",
+        375732,
+        38
+      ],
+      [
+        "leaves_diff.jpg",
+        340003,
+        39
+      ],
+      [
+        "leaves_alpha.jpg",
+        245083,
+        55
+      ],
+      [
+        "asphalt_04_diff_1k.jpg",
+        880083,
+        71
+      ],
+      [
+        "asphalt_04_nor_gl_1k.jpg",
+        986045,
+        73
+      ],
+      [
+        "asphalt_04_arm_1k.jpg",
+        554776,
+        67
+      ],
+      [
+        "plastered_wall_05_diff_1k.jpg",
+        557082,
+        68
+      ],
+      [
+        "plastered_wall_05_nor_gl_1k.jpg",
+        1051165,
+        86
+      ],
+      [
+        "plastered_wall_05_arm_1k.jpg",
+        638749,
+        91
+      ],
+      [
+        "brick_wall_02_diff_1k.jpg",
+        1032279,
+        99
+      ],
+      [
+        "brick_wall_02_nor_gl_1k.jpg",
+        1121130,
+        105
+      ],
+      [
+        "brick_wall_02_arm_1k.jpg",
+        827713,
+        99
+      ],
+      [
+        "concrete_pavement_diff_1k.jpg",
+        926197,
+        118
+      ],
+      [
+        "concrete_pavement_nor_gl_1k.jpg",
+        1184345,
+        144
+      ],
+      [
+        "concrete_pavement_arm_1k.jpg",
+        802384,
+        145
+      ],
+      [
+        "sparse_grass_diff_1k.jpg",
+        955945,
+        150
+      ],
+      [
+        "sparse_grass_nor_gl_1k.jpg",
+        1440314,
+        175
+      ],
+      [
+        "sparse_grass_arm_1k.jpg",
+        978007,
+        177
+      ],
+      [
+        "dirty_concrete_diff_1k.jpg",
+        666452,
+        177
+      ],
+      [
+        "dirty_concrete_nor_gl_1k.jpg",
+        350169,
+        173
+      ],
+      [
+        "dirty_concrete_arm_1k.jpg",
+        112953,
+        173
+      ]
+    ]
+  },
+  "runs": [
+    {
+      "fps": 83.5248276551104,
+      "frames": 418,
+      "elapsed": 5004.5,
+      "p95": 17.599999994039536,
+      "metres": 80.81991575698918,
+      "end": {
+        "x": 488.79975086758424,
+        "z": 818.8018075252115,
+        "v": 25,
+        "tier": "high",
+        "lots": 2455,
+        "calls": 353
+      }
+    },
+    {
+      "fps": 94.21345735432612,
+      "frames": 472,
+      "elapsed": 5009.9000000059605,
+      "p95": 16.099999994039536,
+      "metres": 84.25993857262608,
+      "end": {
+        "x": 492.1974596582018,
+        "z": 819.3397033759694,
+        "v": 25,
+        "tier": "high",
+        "lots": 2455,
+        "calls": 353
+      }
+    },
+    {
+      "fps": 94.71854205360808,
+      "frames": 474,
+      "elapsed": 5004.300000011921,
+      "p95": 15.5,
+      "metres": 84.0843733598311,
+      "end": {
+        "x": 492.0240539865511,
+        "z": 819.3122512907461,
+        "v": 25,
+        "tier": "high",
+        "lots": 2455,
+        "calls": 354
+      }
+    }
+  ],
+  "errors": []
+}

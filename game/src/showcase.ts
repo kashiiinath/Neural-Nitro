@@ -17,6 +17,8 @@ const venues:Record<string,[string,string,number,string]>={
   patna:['Patna, Bihar, India','Ganga Riverfront Circuit',9,'Day']
 };
 
+export const circuitLocation=(id:string)=>venues[id]?.[0]??'';
+export const raceConditions=(track:SpeedwayTrack)=>track.course.condition??venues[track.course.id]?.[3]??(track.night?'Night':'Day');
 export class Showcase {
   readonly root=document.createElement('section');
   private current='';
@@ -113,7 +115,7 @@ export class Showcase {
       this.get('stage-title').querySelector('i')!.textContent='0'+(index+1);
       this.current=c.id;
       this.get('stage-steps').innerHTML=arcade?names.map((name,i)=>
-        '<button data-index="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===index)+'">0'+(i+1)+'</button>').join(''):Array.from({length:5},(_,i)=>`<i class="${index===i?'here':''}">0${i+1}</i>`).join('');
+        '<button title="'+name+'" data-index="'+i+'" aria-label="'+name+'" aria-pressed="'+(i===index)+'">0'+(i+1)+'</button>').join(''):Array.from({length:5},(_,i)=>`<i class="${index===i?'here':''}">0${i+1}</i>`).join('');
       const [location,type]=venues[c.id]??[c.name,'Circuit'];
       this.get('stage-mark').innerHTML=arcade?'<small>'+location+' &nbsp; / &nbsp; '+type+'</small><h1>'+c.name+'</h1>':mark(c.id,c.name);
       routeDrawing(this.get('outline'),c);

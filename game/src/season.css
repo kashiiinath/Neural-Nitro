@@ -1,0 +1,136 @@
+﻿[data-venue=patna]{--scene:url('./venues/patna.jpg')}
+[data-venue=marine]{--scene:url('./venues/marine.jpg')}
+[data-venue="777"]{--scene:url('./venues/777.jpg')}
+[data-venue=cairn]{--scene:url('./venues/cairn.jpg')}
+[data-venue=redrock]{--scene:url('./venues/redrock.jpg')}
+[data-venue=coast]{--scene:url('./venues/coast.jpg')}
+body #world.season:not([hidden]){
+ background:#090d12;isolation:isolate;overflow:hidden;display:flex;
+ font:800 clamp(11px,min(1.23vw,2.25vh),24px)/1.25 Arial;text-align:left;color:var(--paper)
+}
+#world.season:before,#world.season:after{content:'';position:absolute;inset:0;z-index:-2;background:var(--scene) center/cover}
+#world.season:after{z-index:-1;background:linear-gradient(90deg,#080c12f7,#080d13bf 36%,#1118200a 85%),linear-gradient(transparent 45%,#060a10fa)}
+body #world.season article{width:100%;height:100%;padding:7vh 6vw;display:flex;align-items:flex-start;flex-direction:column;overflow:auto;animation:none}
+#world.season header{margin:0;border:0;padding:0;max-width:82vw}
+#world.season header svg{display:none}
+#world.season header small,#world.standings header small{color:var(--paper);font:800 .87em Arial;letter-spacing:.17em;border-left:.4em solid var(--ember);padding-left:1em}
+#world.season h2{font:italic 1000 min(6vw,10vh)/.91 Arial;letter-spacing:-.055em;max-width:9em;margin:3vh 0}
+#world.season-home h2{max-width:8.1em}
+.season-copy{margin:auto 0;max-width:78vw}
+#world.season .identity{font:italic 900 1.55em Arial;letter-spacing:-.015em}
+#world.season h3{font:italic 900 2.35em/1 Arial;letter-spacing:-.04em;margin:.25em 0}
+#world.season .season-copy p,#world.season.retirement p{color:#e0e6ee;font:700 .95em/1.4 Arial;letter-spacing:.04em;margin:.6em 0 1em;text-align:left}
+#world.season .totals{display:flex;flex-wrap:wrap;gap:2em;margin:3vh 0}
+#world.season .totals div{font:italic 900 1.65em Arial}
+#world.season .totals div+div{border-left:1px solid #ffffff40;padding-left:1em}
+#world.season .season-copy small{display:block;font:800 .86em Arial;letter-spacing:.12em;color:#ff955d}
+#world.season .totals small{font-size:.47em;margin-bottom:.65em;color:var(--steel)}
+body #world.season footer,body #world.ceremony footer{display:flex;gap:.55em;flex-wrap:wrap;margin:3vh 0 0;width:100%;justify-content:flex-start}
+body #world.season footer button,body #world.standings footer button,body #world.ceremony footer button{
+ font:900 .92em Arial;letter-spacing:.045em;padding:1.15em 1.55em;box-shadow:none;transform:none;background:#1d252f;color:var(--paper);border:0
+}
+body #world:is(.season,.ceremony,.standings) footer button.chosen{background:var(--ember);color:#0a0d11}
+body #world:is(.season,.ceremony,.standings) footer button:hover{outline:2px solid var(--paper);outline-offset:-2px}
+body #world.schedule:before{opacity:.18}
+body #world.schedule h2{font-size:min(4.5vw,7vh);max-width:none}
+body #world.schedule footer{display:grid;grid-template-columns:1fr 1fr;gap:1.4vh 1vw;margin:auto 0 0}
+body #world.schedule footer button:not(:last-child){display:flex;align-items:center;text-align:left;gap:1.25em;padding:0 1.4em 0 0;height:17vh;background:#121a24ed;color:var(--paper);position:relative;letter-spacing:0}
+body #world.schedule footer button[aria-current]{box-shadow:inset 0 -3px var(--ember)}
+body #world.schedule footer button.chosen:not(:last-child){outline:2px solid var(--ember);outline-offset:0;background:#222e3b}
+#world.schedule .venue-image{width:31%;height:100%;background:var(--scene) center/cover;flex:none}
+#world.schedule .venue-title{display:grid;gap:.5em}
+#world.schedule .venue-title strong{font:italic 900 1.45em/1 Arial;letter-spacing:-.03em}
+#world.schedule .venue-title span,#world.schedule .distance small{font-size:.84em;color:var(--steel)}
+#world.schedule .distance{margin-left:auto;text-align:right;white-space:nowrap}
+#world.schedule button small{display:block;color:#ff9865;margin:.35em 0;font-size:.84em}
+body #world.schedule footer button:last-child{justify-self:start;margin-top:1vh}
+body #world.round-preview article{justify-content:flex-end}
+#world.round-preview .season-copy{margin:0}
+body #world.round-preview h2{max-width:none}
+body #world.round-preview:after{background:linear-gradient(0deg,#080d14 0%,#080d14df 27%,transparent 72%),linear-gradient(90deg,#080d1480,transparent)}
+body #world.winner header svg{display:block;position:absolute;right:15%;top:24%;width:24vw;filter:drop-shadow(0 1em 1em #0009)}
+body #world.winner h3{font-size:min(8vw,14vh);color:#ffc66b}
+body #world.winner .totals{font-size:.8em}
+body #world.standings:not([hidden]){background:#090e15;color:var(--paper);font-family:Arial}
+body #world.standings article{width:min(93cqw,166cqh);font-size:min(1.8cqw,3.2cqh)}
+body #world.standings header svg{display:none}
+body #world.standings header small{font-size:.5em}
+body #world.standings .cup-summary{background:none;border-color:var(--ember)}
+body #world.standings .cup-summary :is(small,b){color:#ff9467}
+body #world.standings .cup-row{grid-template-columns:6% 4% 7% 17% 13% 7% 7% 8% 8% 11% 12%;font:800 .78em Arial;letter-spacing:0}
+body #world.standings .cup-labels span{font-size:.74em}
+body #world.standings li.cup-row{box-shadow:none}
+body #world.standings li.cup-row:not(.you) b{color:var(--paper)}
+body #world.standings li.cup-row.you *{color:#0b1118}
+body #world.standings footer button{font-size:.62em}
+body #world.standings article>p{font:800 .65em Arial;color:var(--steel)}
+body #world.ceremony footer{justify-content:center;margin:0 0 3vh}
+body #world.ceremony header{border:0}
+.season-intro{position:absolute;left:5vw;bottom:14vh;padding:1.25em 2em;background:#0b1019ed;border-left:.4em solid var(--ember);display:grid;gap:.32em;text-align:left;text-transform:uppercase;color:var(--paper);font:800 clamp(10px,1.8vmin,22px) Arial}
+.season-intro strong{font:italic 900 2.5em Arial}
+.season-intro small{color:#ff996b;letter-spacing:.12em}
+.round-recap{color:#ff9c71;margin-bottom:1em;text-transform:uppercase}
+@media(prefers-reduced-motion:no-preference){
+ #world.season:before{animation:season-pan 22s ease-in-out infinite alternate}
+ #world.season .season-copy,.season-intro,#world.winner header svg{animation:season-arrive .38s ease-out both}
+ @keyframes season-pan{to{transform:scale(1.09)}}
+ @keyframes season-arrive{from{opacity:0;translate:0 12px}}
+}
+@media(max-aspect-ratio:11/10){
+ body #world.season article{padding:5vh 4vw}
+ body #world.season h2{font-size:9vw}
+ body #world.schedule footer{grid-template-columns:1fr;gap:1vh}
+ body #world.schedule footer button:not(:last-child){height:10vh}
+ #world.season .totals{gap:1em}
+ #world.season .totals div{font-size:1.28em}
+ body #world.winner header svg{top:25%;right:8%}
+ body #world.standings article{width:98vw;font-size:2.7vw;height:88vh}
+ body #world.standings .cup-row{font-size:.92em}
+ body #world.standings .cup-row>:is(:nth-child(2),:nth-child(9)){display:none}
+ body #world.standings .cup-row{grid-template-columns:6% 10% 18% 14% 8% 8% 10% 13% 13%}
+ body #world.standings footer button{font-size:1em}
+}
+@media(max-height:540px){
+ body #world.season article{padding:4vh 4vw}
+ body #world.season footer button{padding:.8em 1em}
+ #world.season .totals{margin:2vh 0}
+}
+body #world.standings .cup-labels>span{letter-spacing:.02em;font-size:.69em}
+body #world.standings .cup-labels span span{font-size:inherit}
+#world .short-label{display:none}
+@media(max-aspect-ratio:11/10){
+ #world .short-label{display:inline}
+ #world .wide-label{display:none}
+ body #world.season header{max-width:92vw}
+ body #world.season header small{font-size:clamp(8px,2.2vw,13px);letter-spacing:.09em}
+ body #world.standings .cup-summary{justify-self:stretch}
+ body #world.standings .cup-summary small{display:block;font-size:.75em}
+ body #world.standings .cup-summary strong{flex:none}
+ body #world.standings header small{font-size:.72em}
+ body #world.standings header h2{font-size:1.9em}
+}
+body #world.standings h2{font:italic 900 1.45em/1 Arial;letter-spacing:-.045em;margin-top:.12em}
+body #world.standings footer button{min-height:0;padding:.8em 1.1em}
+body #world.standings article>footer button:not(.chosen){background:var(--lane)}
+body #world.standings .cup-summary span{color:var(--steel)}
+body #world.ceremony header{background:#0c1119d9;padding:.55em 1.25em;border-left:4px solid var(--ember)}
+body #world.ceremony header small,body #world.ceremony article p{color:var(--paper)}
+body #world.ceremony article p{background:var(--carbon);padding:.6em 1em}
+body #world.winner header svg{width:min(24vw,39vh)}
+body #finish-screen.championship-result .results-title .checker{display:none}
+body #finish-screen.championship-result .finish-header{font:italic 900 9cqw/1 Arial;letter-spacing:-.04em}
+body #finish-screen.championship-result .results-title{color:var(--steel);margin-bottom:3cqw}
+body #finish-screen.championship-result .finish-position{font:italic 900 7cqw/1.2 Arial}
+body #finish-screen.championship-result .lap-list{background:var(--lane)}
+body #finish-screen.championship-result .finish-card:before{content:'NEURAL NITRO   /   WORLD CHAMPIONSHIP';display:block;font:900 2.85cqw Arial;color:var(--ember);letter-spacing:.1em;padding:2cqw 0}
+@media(max-aspect-ratio:11/10){
+ body #world.schedule h2{font-size:7vw}
+ body #world.schedule article{padding-block:3vh}
+ body #world.schedule .venue-title strong{font-size:1.15em}
+ body #world.schedule footer button:not(:last-child){gap:.8em;padding-right:.75em}
+ body #world.season .totals{gap:.7em}
+ body #world.season .totals div+div{padding-left:.7em}
+ body #world.standings .cup-labels span{font-size:.65em}
+ body #world.standings article>p{font-size:.95em}
+ body #world.winner header svg{top:28%;width:28vw}
+}

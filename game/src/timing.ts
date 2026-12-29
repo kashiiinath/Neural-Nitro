@@ -6,6 +6,7 @@ export class RaceTiming {
   private readonly session = new Map<string, number[]>();
   private key = '';
   private readonly lapsByCourse = new Map<string, number>();
+  get raceBest(){return this.best.at(-1)??Infinity}
   get personalBest(){return Math.min(this.previousLap,this.bestLap)}
   private previousLap = Infinity;
   private readonly lapRecord = document.createElement('div');

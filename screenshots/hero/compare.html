@@ -1,0 +1,39 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Central Patna • browser comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:3vh auto;padding:0 2vw 3vh;max-width:1250px;background:#10191e;color:#f0ede2;font:15px/1.5 system-ui}small{color:#ffc45e;letter-spacing:2px}h1{font-size:clamp(24px,4vw,36px);margin:4px 0 14px;font-weight:580}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}button,a{background:#21333d;padding:8px 12px;color:#e1eaeb;border:none;border-radius:4px;cursor:pointer;font:inherit;text-decoration:none}button[aria-pressed=true],button:hover,a:hover{background:#f3b658;color:#151d22}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;background:#22313c;--split:45%}img{position:absolute;width:100%;height:100%;object-fit:contain}#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}figure:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff9;pointer-events:none}
+input{width:100%;margin:12px 0;accent-color:#ffc45e;cursor:ew-resize}section{display:flex;align-items:center;justify-content:space-between;gap:10px}p{color:#c0d0d5}a{font-size:13px}
+</style>
+<small>NEURAL NITRO　 /　 BROWSER CAPTURES</small>
+<h1>Golghar & Gandhi Maidan · Street comparison</h1>
+<nav></nav>
+<figure><img id="new" alt="Updated district on High"><img id="old" alt="Original district"></figure>
+<input type="range" aria-label="Percentage of original image visible" min="0" max="100" value="45">
+<section><a id="before">Previous High ↗</a><small>DRAG TO COMPARE</small><a id="after">Hero High ↗</a></section>
+<p id="note"></p><p>Chrome · 1280 × 720 · Separate development entry. All images came from the playable scene. Use the arrow keys on the slider for smaller adjustments.</p>
+<script>
+const $=s=>document.querySelector(s)
+const views=[
+['street','Golghar approach','Same street camera. Look for the solid stair wall, coping, gate and perimeter landscaping.'],
+['drive','Driving','W held for 1.7 seconds. The car positions vary slightly. Compare the new frontage, street furniture and road wear.'],
+['close','Granary','The updated close camera sits farther back to keep the crown in view. The staircase flights are modelled behind their buttressed walls.'],
+['maidan','Gandhi Maidan','The entrance now has stone-framed piers, folding gates and ironwork instead of the box lintel.'],
+['facade','Shops','The previously bare frontage is an original interpretation of local shops. Business names and unit locations are illustrative.'],
+['road','Road & trees','Look along Ashok Rajpath at road repairs, vegetation, footway furniture and the northern frontage.'],
+['aerial','Overhead','The updated overhead camera uses lighter distance haze. Detailed work stops at the park and civic frontage.']
+]
+for(const [file,title,desc] of views){
+ const b=document.createElement('button');b.textContent=title
+ b.onclick=()=>{
+ document.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b))
+ $('#new').src=$('#after').href='after/'+file+'.jpg'
+ $('#old').src=$('#before').href='before/'+file+'.jpg'
+ $('#note').textContent=desc}
+ $('nav').append(b)}
+$('input').oninput=e=>$('figure').style.setProperty('--split',e.target.value+'%')
+$('button').click()
+</script></html>
+

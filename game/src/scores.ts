@@ -7,12 +7,14 @@ import type {RacePad} from './pad';
 import {layout} from './keyboard';
 import './scores.css';
 
-type Row={name:string,time:number};
+import {ArcadeReport,recordRows,type RecordRow as Row,type RaceSummary,type Destination} from './arcadeReport';
+export type {RaceSummary} from './arcadeReport';
 type EventInfo={id:string,name:string,mirror:boolean,gear:string,attack:boolean};
 const tables=new Map<string,Row[]>();
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 export class Scores{
+  private report=new ArcadeReport();
   private panel=document.createElement('dialog');
   private initials='AAA';
   private letters=[0,0,0];
@@ -84,6 +86,14 @@ export class Scores{
     this.get('.record-back').onclick=()=>this.skip();
     this.panel.oncancel=e=>{e.preventDefault();this.skip()};
     this.panel.onkeydown=e=>{
+      if(!this.report.el.hidden){
+        e.stopPropagation();
+        if(e.target instanceof HTMLInputElement||e.key==='Tab'||e.key==='Escape')return;
+        const dir=Number(['ArrowDown','ArrowRight'].includes(e.key))-Number(['ArrowUp','ArrowLeft'].includes(e.key));
+        if(dir){e.preventDefault();this.report.input(dir,false,false)}
+        if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();
+        return;
+      }
       if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Escape'||e.key==='Tab')return;
       if(this.browsing){
         e.stopPropagation();
@@ -131,9 +141,10 @@ export class Scores{
         +(e.key==='ArrowDown')-+(e.key==='ArrowUp'),ok);
     };
     this.panel.onkeyup=e=>this.releaseHold(e.key);
-    document.body.append(this.panel);
+    this.panel.append(this.report.el);document.body.append(this.panel);
   }
   private skip(){
+    if(!this.report.el.hidden)return this.report.input(0,false,true);
     stopScroll();
     if(this.browsing)return this.browsing(0,0,false,true);
     if(!this.save)return;
@@ -186,6 +197,16 @@ export class Scores{
   }
   poll(pad:RacePad,device:Gamepad,now:number){
     const confirm=pad.pressed(0)||pad.pressed(9);
+    if(!this.report.el.hidden){
+      if(pad.gas<.2)this.gasReady=true;
+      const gas=this.gasReady&&pad.gas>.55;
+      if(gas)this.gasReady=false;
+      const axis=device.axes[0]??0;
+      if(Math.abs(axis)<.1)this.armed=true;
+      const steer=this.armed&&Math.abs(axis)>.5?Math.sign(axis):0;
+      if(steer)this.armed=false;
+      return this.report.input(steer||Number(pad.pressed(15)||pad.pressed(13))-Number(pad.pressed(14)||pad.pressed(12)),gas||confirm,pad.pressed(1));
+    }
     if(this.browsing){
       const y=+pad.pressed(13)-+pad.pressed(12);
       const x=+pad.pressed(15)-+pad.pressed(14);
@@ -313,6 +334,24 @@ export class Scores{
       return li;
     }));
   }
+  arcade(key:string,event:EventInfo,time:number,summary:RaceSummary,done:(action:Destination)=>void){
+    this.resetControls();
+    this.panel.dataset.view='arcade';
+    this.panel.setAttribute('aria-labelledby','arcade-title');
+    this.panel.showModal();
+    this.report.show(event,time,summary,this.read(key),this.initials,(rows,name)=>{
+      this.initials=name;
+      tables.set(key,rows);
+      try{localStorage.setItem(key,JSON.stringify(rows))}catch{this.warnSave?.('Leaderboard entry');return false}
+      try{localStorage.setItem('rollingstart.initials',name)}catch{}
+      return true;
+    },action=>{
+      this.report.el.hidden=true;
+      this.panel.close();
+      this.panel.setAttribute('aria-labelledby','score-heading');
+      this.sound(true);done(action);
+    });
+  }
   private browsing?: (x:number,y:number,ok:boolean,back:boolean)=>void;
   browse(courses:readonly {id:string,name:string}[],stage:number,mirror:boolean,gear:string){
     this.resetControls();
@@ -326,11 +365,12 @@ export class Scores{
       this.theme({id,name,mirror,gear,attack});
       this.get('header b').textContent='Local records';
       this.get('header span').textContent=attack?'Fastest lap':'Race time';
-      this.get('h2').textContent='Best times';
+      this.get('h2').textContent='Circuit Records';
       const values=[name,attack?'Time Attack':'Arcade Race',mirror?'Mirror':'Standard',gear==='AT'?'Automatic':'Manual'];
       values.forEach((value,i)=>filters.children[i].querySelector('b')!.textContent=value);
       const rows=this.read(recordKey(id,mirror,gear,attack));
-      this.renderRows(rows);
+      if(attack)this.renderRows(rows);else this.get('ol').replaceChildren(...recordRows(rows));
+      this.panel.classList.toggle('race-records',!attack);
       this.get('ol').setAttribute('aria-label',values.join(', ')+', local top five');
       this.get('.record-empty').textContent=rows.length?'':'No times recorded';
     };
@@ -374,6 +414,7 @@ export class Scores{
     focus();
   }
   show(key:string,event:EventInfo,time:number,done:(title:boolean)=>void,entry:(active:boolean)=>void){
+    this.panel.classList.remove('race-records');
     this.get('ol').removeAttribute('aria-live');
     this.get('ol').setAttribute('aria-label','Local top five');
     this.done=done;

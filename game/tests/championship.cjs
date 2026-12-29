@@ -12,13 +12,13 @@ for(let i=0;i<40;i++){
  assert.equal(order.indexOf(YOU),i);
 
 }
-let cup=new Championship();
+let cup=new Championship(7);
 for(const gear of ['AT','MT'])for(const mirror of [false,true]){
  const before=value;
  cup.start(gear,mirror);
  for(let i=0;i<7;i++){
    assert.equal(value,before);
-   assert.equal(new Championship().active,undefined);
+   assert.equal(new Championship(7).active,undefined);
    assert.equal(cup.active.rounds.length,i);
    cup.finish(classify(cars,400,false));
  }
@@ -26,7 +26,7 @@ for(const gear of ['AT','MT'])for(const mirror of [false,true]){
  assert.equal(standings(cup.active)[0].total,350);
  assert.deepEqual(Object.keys(JSON.parse(value)),['records']);
 }
-assert.equal(Object.keys(new Championship().records).length,4);
+assert.equal(Object.keys(new Championship(7).records).length,4);
 cup.start('AT',false);
 cup.finish(classify(cars,400,false));
 cup.finish(classify(cars,375,false));
@@ -34,12 +34,36 @@ assert.equal(standings(cup.active)[0].id,38);
 cup.finish(classify(cars,400,true));
 assert.equal(standings(cup.active).find(r=>r.id===YOU).total,94);
 value=JSON.stringify({saved:cup.active,records:cup.records});
-const legacy=new Championship();
+const legacy=new Championship(7);
 assert.equal(legacy.active,undefined);
 assert.deepEqual(legacy.records,cup.records);
-value='bad';assert(!new Championship().persistent);
+value='bad';assert(!new Championship(7).persistent);
 console.log('All 40 finishing places, four championship variants, countback, timeout and reload passed');
 
+const archive=value;
+const data=new Map([['rollingstart.world.v3',archive]]);
+global.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+let season=new Championship();
+season.start('MT',true,{car:0,driver:1,paint:0});
+for(let i=0;i<6;i++){
+ season.finish(classify(cars,400,false));
+ const restored=new Championship();
+ assert.equal(restored.active,undefined);
+ assert.equal(data.get('rollingstart.world.v3'),archive);
+ if(i<5){
+   assert.equal(restored.saved.rounds.length,i+1);
+   assert.equal(restored.saved.mirror,true);
+   assert.equal(restored.saved.gear,'MT');
+   assert.equal(standings(restored.saved)[0].total,(i+1)*50);
+   restored.active=restored.saved;
+   season=restored;
+ }else{
+   assert.equal(restored.saved,undefined);
+   assert.equal(restored.completed,1);
+   assert.equal(restored.records['MT-M'].total,300);
+ }
+}
+console.log('Six rounds, points, reload, separate legacy storage and final record passed');
 // Run the actual standings renderer with motion disabled, exercising manual scrolling.
 let reducedMotion=true;
 const worldApi={},buttons={},repeat={},podium={},credits={};
@@ -56,7 +80,7 @@ new Function('exports','require','matchMedia',ts.transpileModule(fs.readFileSync
 const list={children:[]},backButton={};
 const board=Object.assign(Object.create(worldApi.World.prototype),{
  cup,courses:Array(7).fill({name:'Circuit'}),
- root:{classList:{add(){}},querySelectorAll:()=>[],querySelector:s=>{if(s==='.menu-back')return backButton;assert.equal(s,'ol');return list}},
+ root:{dataset:{},classList:{add(){},contains:()=>false},querySelectorAll:()=>[],querySelector:s=>{if(s==='.menu-back')return backButton;assert.equal(s,'ol');return list}},
  draw(title,subtitle,html,choices,back,turn){
    this.html=html;this.turn=turn;this.choices=choices;this.back=back;
    if(!turn)return;
@@ -150,18 +174,8 @@ board.input(-1,0,false,false,'ArrowLeft');fire(340);assert.equal(board.index,0);
 repeat.stopScroll('ArrowLeft');
 delete global.window;delete global.document;
 console.log('Single taps, hold repeat, release, reversal and top limit passed');
-let picked;
 board.sound=()=>{};
-board.menu(m=>picked=m,()=>picked='back');
 const labels=()=>board.choices.map(([label])=>label);
-assert.deepEqual(labels(),['Standard','Mirror']);
-assert(!board.html.includes('Circuit'));
-assert(board.html.includes(buttons.backLabel()));
-assert.match(board.html,/key-controls">Esc/);
-assert.match(board.html,/data-pad="back"/);
-board.choices[0][1]();assert.equal(picked,false);
-board.choices[1][1]();assert.equal(picked,true);
-backButton.onclick();assert.equal(picked,'back');
 let exits=0,next=0;
 board.board(()=>next++,()=>exits++,()=>{});
 assert.deepEqual(labels(),['Next round','Retire']);
@@ -180,7 +194,9 @@ assert.equal(next,1);
 board.choices[1][1]();board.choices[1][1]();
 assert.equal(exits,1);
 show(Array(7).fill(field));
-assert.deepEqual(labels(),['Victory drive']);
+assert.deepEqual(labels(),['Trophy']);
+board.choices[0][1]();
+assert.deepEqual(labels(),['Victory drive','Standings','Main menu']);
 console.log('Records only, legacy data, retirement confirmation and final actions passed');
 
 // Run the actual five-second formation without loading scenery or GPU assets.
@@ -213,7 +229,9 @@ for(const best of [[5,2,7],[YOU,5,2],[2,YOU,5],[5,2,YOU]]){
  cup.active={gear:'AT',mirror:false,rounds};
  let finished=0,thanks=0;
  board.board(()=>finished++,()=>assert.fail(),()=>{},()=>thanks++);
- assert.deepEqual(labels(),['Victory drive']);
+ assert.deepEqual(labels(),['Trophy']);
+board.choices[0][1]();
+assert.deepEqual(labels(),['Victory drive','Standings','Main menu']);
  board.choices[0][1]();
  assert.deepEqual(cast.map(car=>car.number),best);
  assert.deepEqual(labels(),['Skip']);

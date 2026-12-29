@@ -14,7 +14,7 @@ function canvas(w:number,h:number,draw:(c:CanvasRenderingContext2D)=>void){
   return map;
 }
 export function buildPatna(t:SpeedwayTrack){
-  const night=t.night,late=!!t.course.lateSun;
+  const night=t.night;
   const group=t.group, L=t.totalLength;
   let seed=7207;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;

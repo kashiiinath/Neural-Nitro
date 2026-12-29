@@ -277,8 +277,10 @@ export class RoadSession{
     if(this.timer<=0||a.done&&!this.hud.querySelector('.road-end')){
       this.timer=.12;this.drawMap();
       this.notice.hidden=this.noticeTime<=0||a.done;
-      this.readout.textContent=vehicle(this.choice).name+'  /  '+displaySpeed(p.speed)+' '+speedUnit()+'  /  '+(p.reversing?'R':p.gear);
-      const info=this.police?a.state+'   /   Heat '+a.heat+'   /   '+Math.round(a.nearest)+' m'+(a.capture?'   /   Capture '+a.capture.toFixed(1)+' / 3':a.search?'   /   Clear in '+Math.ceil(12-a.search)+' s':''):'Open World';
+      this.readout.innerHTML='<small>'+vehicle(this.choice).name+'</small><strong>'+displaySpeed(p.speed)+'</strong> '+speedUnit()+' <b>'+(p.reversing?'R':p.gear)+'</b>';
+        this.status.dataset.alert=a.capture?'capture':a.search?'search':'';
+        this.status.style.setProperty('--progress',100*Math.min(1,a.capture?a.capture/3:a.search/12)+'%');
+      const info=this.police?a.state+'   /   Heat '+a.heat+'   /   '+(Number.isFinite(a.nearest)?Math.round(a.nearest)+' m':'Out of range')+(a.capture?'   /   Capture '+a.capture.toFixed(1)+' / 3':a.search?'   /   Clear in '+Math.ceil(12-a.search)+' s':''):'Open World';
       this.status.textContent=info+'   /   '+m.district(q);
       if(a.done&&!this.hud.querySelector('.road-end')){
         const end=document.createElement('div');end.className='road-end';

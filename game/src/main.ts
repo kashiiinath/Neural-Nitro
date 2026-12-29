@@ -1,9 +1,13 @@
+import {PatnaSession} from './patnaSession';
+import {openDistrict} from './patnaScene';
+import {Classification} from './classification';
 import {RoadSession} from './roadSession';
 import {Challenge} from './challenge';
 import {special,modes} from './modes';
 import {Broadcast} from './broadcast';
-import {heroId,motor} from './motorpool';
-import {Studio,selectedPaint,remembered} from './garage';
+import {cupEntry,entryName,roundInfo} from './season';
+import {heroId,motor,buildFor} from './motorpool';
+import {paints,garageIds,Studio,selectedPaint,arcadeChoice} from './garage';
 import {drivingSound} from './drivingSound';
 import {Split} from './split';
 import {parade} from './podium';
@@ -60,7 +64,7 @@ import {installBoards} from './driverBoards';
 import {conditions,patnaCourse} from './patna';
 const circuits = [bluewater,cairn,redrock,coast,harbour];
 const patnaVariants=conditions.map(patnaCourse);
-const championshipCourses=[bluewater,cairn,redrock,coast,patnaVariants[0],marine,harbour];
+const championshipCourses=[patnaVariants[0],marine,bluewater,cairn,redrock,coast];
 const arcadeCourses=[patnaVariants[0],marine,...circuits];
 const trackKey=(c:SpeedwayTrack['course'])=>c.condition?c.id+c.condition:c.id;
 
@@ -157,7 +161,34 @@ class RollingStartGame {
   private readonly player = new PlayerCarPhysics();
   private studio?:Studio;
   private challenge?:Challenge;
-  private streets?:RoadSession;
+  private streets?:RoadSession|PatnaSession;
+  private async launchPatna(){
+    const menu=this.front.patna;
+    if(menu.busy)return;
+    menu.loading();
+    this.audio.unlock();
+    this.audio.stopMenuVoice();
+    let world;
+    try{
+      world=await openDistrict(this.renderer,menu.options);
+      this.keys.clear();this.touch.clear();
+      this.brakeTap=this.shiftDownQueued=this.shiftUpQueued=false;this.selectedGear=undefined;
+      this.audio.stopPreview();this.audio.setMenuMusic(false);
+      this.cameraMode=this.drivingCamera;
+      this.streets=new PatnaSession(world,{...menu.options},this.front.choice,this.player,this.transmission,this.audio);
+      this.streets.exit=()=>{this.returnToTitle();this.front.show('mode')};
+      this.streets.render(this.renderer,this.cameraMode);
+      this.titleScreen.classList.add('hidden');
+      this.hud.setVisible(false);
+      this.phase='racing';
+      menu.close();
+      this.lastFrameTime=performance.now();
+    }catch(error){
+      if(this.streets)this.leaveStreets();else world?.dispose();
+      console.warn('Central Patna unavailable',error);
+      menu.loading(true);
+    }
+  }
   private leaveStreets(){
     if(!this.streets)return;
     this.streets.dispose();
@@ -192,14 +223,14 @@ class RollingStartGame {
     this.eventLabel.textContent=modes[mode];
   }
   private arcadeBody?:ReturnType<typeof motor>;
-  private setArcadeBody(id:number){
+  private setArcadeBody(id:number,driver?:number){
     if(!this.arcadeBody&&id<0)return;
     this.arcadeBody?.dispose();
     this.arcadeBody=undefined;
     const v=this.playerVisual;
     for(const obj of [...v.bodyGroup.children,...v.wheels])obj.visible=id<0;
     if(id>=0){
-      const car=this.arcadeBody=motor(id);
+      const car=this.arcadeBody=motor(id,undefined,driver===undefined?undefined:{...buildFor(id),driver});
       car.contact.visible=false;
       v.bodyGroup.add(car.root);
     }
@@ -221,6 +252,10 @@ class RollingStartGame {
   private sampleTrafficAt=0;
   private readonly timing = new RaceTiming(true,warnSave);
   private readonly finish = new FinishSequence();
+  private seasonIntro=document.createElement('section');
+  private gridRank=0;
+  private highlights?:import('./scores').RaceSummary;
+  private classification=new Classification();
   private completedRace = false;
   private phase: GamePhase = 'title';
   private transmission: TransmissionMode = 'AT';
@@ -357,7 +392,7 @@ class RollingStartGame {
   private readonly pause = new PitMenu(
     () => this.resumeRace(),
     () => { this.resumeRace(); this.restart(); },
-    () => this.attack?this.endAttack():this.returnToTitle(),
+    () => {if(this.cup.active)this.cup.retire();this.attack?this.endAttack():this.returnToTitle()},
     this.audio,
     () => this.switchUnits(),
     () => this.showControls(),
@@ -393,12 +428,17 @@ class RollingStartGame {
   private championshipMenu(){
     this.world.menu(mirror=>{
       this.world.close();
-      this.selectCircuit(bluewater);
+      if(this.cup.saved){
+        this.cup.active=this.cup.saved;
+        this.resetChallenge(5);
+        return this.nextRound();
+      }
+      this.selectCircuit(championshipCourses[0]);
       this.setLayout(mirror);
       this.front.show('gear');
       this.audio.previewCourse(this.track.course.id);
       if(mirror)void this.audio.menuVoice('mirror');
-    },()=>{this.world.close();this.audio.stopMenuVoice()});
+    },()=>{this.world.close();this.audio.stopMenuVoice();this.returnToTitle()});
     this.refreshPad();
   }
   private nextRound(){
@@ -409,6 +449,7 @@ class RollingStartGame {
     this.selectCircuit(championshipCourses[s.rounds.length]);
     if((this.track.direction===-1)!==s.mirror)this.setLayout(s.mirror);
     this.setTransmission(s.gear);
+    if(s.entry)this.setArcadeBody(s.entry.car,s.entry.driver);
     this.attack=false;
     this.startRace();
   }
@@ -417,7 +458,7 @@ class RollingStartGame {
     const exit=()=>{this.world.close();this.returnToTitle()};
     if(final&&standings(s)[0].id===YOU)this.audio.resultVoice('champion');
     this.world.board(final?exit:()=>this.nextRound(),exit,
-      ()=>this.audio.championshipMusic(),()=>this.audio.resultVoice('thanks'));
+      ()=>this.audio.championshipMusic(),()=>this.audio.resultVoice('thanks'),()=>this.championshipMenu());
     if(!final&&this.phase==='finished'&&this.completedRace){
       const rows=standings(s),me=rows.findIndex(row=>row.id===YOU);
       const gap=rows[0].total-rows[me].total;
@@ -528,18 +569,13 @@ class RollingStartGame {
       race:(mode,manual)=>{
         this.setTransmission(manual?'MT':'AT');
         try{localStorage.setItem('rollingstart.transmission',this.transmission)}catch{ /* Session only */ }
+        if(mode===10&&!this.front.patna.legacy)return void this.launchPatna();
         if(mode===9||mode===10)return this.launchStreets(mode===9);
-        let body=-1;
-        if(mode===0){
-          body=heroId;
-          try{
-            if(localStorage.getItem('nn.arcade')!==null)body=remembered('arcade',[0,1,2,3,4,5])-1;
-          }catch{ /* Use the featured entry when storage is unavailable. */ }
-        }
-        this.setArcadeBody(body);
+        if(mode!==5)this.cup.active=undefined;
+        this.setArcadeBody(mode===0||mode===5?arcadeChoice():-1);
         this.resetChallenge(mode);
         this.attack=mode===1;
-        if(mode===5)this.cup.start(this.transmission,this.track.direction===-1);
+        if(mode===5)this.cup.start(this.transmission,this.track.direction===-1,cupEntry());
         this.startRace(mode===2);
       }
     });
@@ -600,7 +636,7 @@ class RollingStartGame {
   }
 
   private resetWorld(start?:number): void {
-    if(!this.lan)this.playerVisual.setLivery(selectedPaint());
+    if(!this.lan)this.playerVisual.setLivery(this.cup.active?.entry?paints[this.cup.active.entry.paint]:selectedPaint());
     this.track.salute?.(true);
     this.track.roadside?.reset();
     this.haptics.stop();
@@ -681,7 +717,7 @@ class RollingStartGame {
     this.showCircuit(mirror);
     // Upload the new scenery and compile its visible materials during
     // course selection, before the rolling start clock can advance.
-    if (firstVisit) this.renderFrame(0);
+    if (firstVisit) this.renderFrame(0,true);
     this.lastFrameTime = performance.now();
   }
 
@@ -783,6 +819,9 @@ class RollingStartGame {
     this.audio.setPaused(true);
     this.touch.clear();
     this.pause.show(false,!!this.cup.active,disconnected);
+    const cue=document.querySelector<HTMLElement>('.pit-menu [data-page="main"]')!;
+    cue.dataset.session=this.streets?modes[this.front.mode]:this.challenge?this.challenge.status:
+      this.practice?'Section practice':this.attack?'Time trial':('Lap '+this.player.lap+' / '+this.player.totalLaps+'   ?   '+formatTime(this.totalRaceTime));
     if(this.streets){
       document.getElementById('pit-heading')!.textContent='Drive paused';
       document.querySelector('.pit-actions[data-page="main"] button:nth-child(2)')!.textContent='Restart drive';
@@ -800,6 +839,7 @@ class RollingStartGame {
     this.setArcadeBody(-1);
     this.resetChallenge(0);
     this.cup.active=undefined;
+    this.finishScreen.classList.remove('championship-result');
     this.stopRaceAudio();
     if (this.pause.open) this.resumeRace();
     this.audio.idleRaceAudio();
@@ -809,6 +849,7 @@ class RollingStartGame {
     this.finish.hide();
     this.finishScreen.classList.add('hidden');
     this.broadcast.start(false);
+    this.seasonIntro.remove();
     this.phase = 'title';
     this.cameraMode = 0;
     this.resetWorld();
@@ -821,6 +862,7 @@ class RollingStartGame {
   }
 
   private restart() {
+    if(this.streets instanceof PatnaSession)return this.streets.restart();
     if(this.streets)return this.launchStreets(this.streets.police);
     if(this.lan)return;
     if (this.practice) this.resetCorner();
@@ -955,6 +997,7 @@ class RollingStartGame {
   }
 
   private startRace(practice = false): void {
+    this.classification.reset();
     this.cameraMode=this.drivingCamera;
     if ((this.phase === 'title' && this.front.page!=='gear') || this.phase === 'finished')
       this.audio.menuChime('select');
@@ -978,6 +1021,8 @@ class RollingStartGame {
     this.hud.setVisible(true);
 
     if (!practice) this.resetWorld(GRID_DISTANCE);
+    this.highlights=undefined;
+    if(!this.lan&&!this.attack&&!this.challenge&&!practice)this.gridRank=this.aiPack.getPlayerRank(this.player);
     this.phase = 'countdown';
     // A gamepad alone may never deliver a browser activation gesture.
     window.setTimeout(()=>{
@@ -987,8 +1032,24 @@ class RollingStartGame {
     const model=this.arcadeBody?.root;
     this.broadcast.start(!practice&&!this.lan&&!this.challenge&&!this.attack&&!this.cup.active,
       this.reducedMotion.matches,model?.userData.entry??model?.name??'STOCK CAR');
-    if(!practice&&!this.lan&&!this.broadcast.active){
-      this.hud.showCallout(this.track.course,this.challenge?modes[this.challenge.id]:this.attack?'TIME ATTACK':this.cup.active?'WORLD • ROUND '+(this.cup.active.rounds.length+1)+'/'+championshipCourses.length+(this.track.direction===-1?' • MIRROR':''):this.track.direction===-1?'MIRROR':'ARCADE RACE',1550);
+    this.seasonIntro.remove();
+    const season=this.cup.active;
+    this.finishScreen.classList.toggle('championship-result',!!season);
+    if(season&&!practice&&!this.lan){
+      const n=season.rounds.length,info=roundInfo(this.track.course.id);
+      const pilot=entryName(season.entry??cupEntry());
+      const rows=standings(season);
+      const pos=rows.findIndex(r=>r.id===YOU);
+      this.seasonIntro.className='season-intro';
+      this.seasonIntro.innerHTML='<small>World Championship &nbsp; / &nbsp; Round 0'+(n+1)+' of 06</small><strong>'+this.track.course.name+'</strong>'+
+        '<span>'+info.location+' · '+info.condition+' · '+info.length+'</span><span>'+pilot.name+' #'+pilot.number+' · '+pilot.model+' · 39 opponents</span>'+
+        '<small>'+(n?'P'+(pos+1)+' overall · '+rows[pos].total+' points':'Season opener')+'</small>';
+      const hud=document.getElementById('hud')!;
+      hud.classList.add('broadcast');
+      document.getElementById('race-data')!.hidden=false;
+      hud.append(this.seasonIntro);
+    }else if(!practice&&!this.lan&&!this.broadcast.active){
+      this.hud.showCallout(this.track.course,this.challenge?modes[this.challenge.id]:this.attack?'TIME ATTACK':this.track.direction===-1?'MIRROR':'ARCADE RACE',1550);
     }
     this.countdownTimer = ROLLING_START_SECONDS;
     this.needsFourth = false;
@@ -1052,7 +1113,19 @@ class RollingStartGame {
     if (timedOut) this.stopRaceAudio();
 
     const rank = this.aiPack.getPlayerRank(this.player);
-    if(this.cup.active)this.cup.finish(classify(this.aiPack.cars,this.player.totalDistance,timedOut));
+    const order=classify(this.aiPack.cars,this.player.totalDistance,timedOut);
+    if(this.cup.active)this.cup.finish(order);
+    if(!this.attack&&!this.challenge&&!this.lan&&!this.practice){
+      const model=this.arcadeBody?.root;
+      const stock=this.cup.active?.entry?paints[this.cup.active.entry.paint]:selectedPaint();
+      const entry=model?(model.userData.entry??'You'):stock.sponsor+' #'+stock.number;
+      const snapshot=timedOut&&!this.cup.active?classify(this.aiPack.cars,this.player.totalDistance,false):order;
+      this.highlights={entry,model:model?.name??'Stock Car',rank,gained:this.gridRank-rank,elapsed:this.totalRaceTime,
+        lap:this.timing.bestLap,speed:displaySpeed(this.player.topSpeedMph/MPS_TO_MPH)+' '+speedUnit(),improved,fasterLap,
+        personal:this.timing.raceBest};
+      this.classification.show(snapshot,timedOut,this.totalRaceTime,entry,model?.name??'',this.cup.active);
+      if(this.cup.active&&timedOut)this.finishPosition.textContent='DNF';
+    }
     if(this.broadcast.active&&fasterLap&&!timedOut)this.finishPosition.dataset.pb=formatTime(this.timing.bestLap);
     else delete this.finishPosition.dataset.pb;
     this.finishHeader.textContent = timedOut ? 'TIME OVER!' : rank === 1 ? 'VICTORY!' : 'FINISH!';
@@ -1123,7 +1196,19 @@ class RollingStartGame {
     const time=this.attack?this.solo.fastest:this.completedRace?this.totalRaceTime:Infinity;
     let signedOff=false;
     const timedOut=!this.attack&&!this.completedRace;
-    const leaderboard=()=>this.scores.show(this.recordId,{
+    const leaderboard=()=>{
+      if(!this.attack&&this.highlights){
+        this.scores.arcade(this.recordId,{
+          id:this.track.course.id,name:this.track.course.name,mirror:this.track.direction===-1,gear:this.transmission,attack:false
+        },time,this.highlights,action=>{
+          if(action==='retry')return this.startRace();
+          this.returnToTitle();
+          if(action==='garage')this.front.show('garage');
+          else if(!signedOff)void this.audio.menuVoice(timedOut?'gameOver':'goodbye');
+        });
+        return;
+      }
+      this.scores.show(this.recordId,{
       id:this.track.course.id,name:this.track.course.name,mirror:this.track.direction===-1,
       gear:this.transmission,attack:this.attack
     },time,title=>{
@@ -1133,6 +1218,7 @@ class RollingStartGame {
         if(!signedOff)void this.audio.menuVoice(timedOut?'gameOver':'goodbye');
       }else this.startRace();
     },entering=>this.audio.resultVoice(entering?'enterName':undefined));
+    };
     if(this.completedRace&&!this.attack&&this.track.harbour){
       this.resultsGasReady=false;
       this.ending.show(()=>{
@@ -1193,6 +1279,14 @@ class RollingStartGame {
         return;
       }
       if (this.ending.open || this.scores.open || this.controls.open || this.pause.open || e.metaKey || e.altKey || e.ctrlKey) return;
+      if(this.front.patna.open){
+        if(code==='Tab')return;
+        e.preventDefault();
+        if(!e.repeat)this.front.patna.input(+(code==='ArrowRight')-+(code==='ArrowLeft'),+(code==='ArrowDown')-+(code==='ArrowUp'),
+          ['Enter','Space','NumpadEnter'].includes(code),code==='Escape');
+        return;
+      }
+      if(this.streets instanceof PatnaSession&&this.streets.key(code,e.repeat)){e.preventDefault();return}
       if(this.phase==='title' && this.front.page==='mode' && code==='KeyW'){
         e.preventDefault();
         if(!e.repeat)this.front.openUpdates();
@@ -1217,6 +1311,7 @@ class RollingStartGame {
         return;
       }
       if (this.phase === 'finished') {
+        if(code==='ArrowUp'||code==='ArrowDown')this.classification.scroll(code==='ArrowUp'?-1:1);
         if (code === 'ArrowUp' || code === 'ArrowDown') {
           e.preventDefault();
           return;
@@ -1469,6 +1564,7 @@ class RollingStartGame {
       return;
     }
     if (this.phase === 'finished') {
+      if(pad.pressed(12)||pad.pressed(13))this.classification.scroll(pad.pressed(12)?-1:1);
       if(pad.gas<.2)this.resultsGasReady=true;
       if(confirm||(this.resultsGasReady&&pad.gas>.55))this.continueResults();
       return;
@@ -2007,6 +2103,7 @@ class RollingStartGame {
       return;
     }
     if (this.pause.open||this.scores.open||this.world.open){this.meter?.reset();return}
+    if(this.front.patna.open)return;
     if(this.streets){
       if(document.hidden)return;
       const ratio=this.budget.sample(elapsed);
@@ -2077,35 +2174,82 @@ class RollingStartGame {
     this.renderDemo(track,elapsed,this.creditShot);
   }
 
-  private hero?:ReturnType<typeof motor>;
+  private convoy?:ReturnType<RollingStartGame['buildConvoy']>;
+  private buildConvoy(){
+    const cars=[heroId,...garageIds.filter(id=>id!==heroId)].map(id=>{
+      if(id>=0)return motor(id,undefined,{});
+      const stock=createStockCarMesh(PLAYER_LIVERY);
+      stock.root.name='Stock Car';
+      return {root:stock.root,drive:(distance:number)=>stock.setWheelTravel(distance,0,0)};
+    });
+    const group=new THREE.Group();
+    // One shared light footprint for the following cars. The leader uses the road shader.
+    const glow=document.createElement('canvas');
+    glow.width=glow.height=64;
+    const ctx=glow.getContext('2d')!;
+    const wash=ctx.createRadialGradient(32,32,0,32,32,32);
+    wash.addColorStop(0,'rgba(215,230,255,.28)');
+    wash.addColorStop(1,'rgba(190,215,255,0)');
+    ctx.fillStyle=wash;ctx.fillRect(0,0,64,64);
+    const map=new THREE.CanvasTexture(glow);
+    const light=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+    const plane=new THREE.PlaneGeometry(3.8,6);
+    cars.forEach(({root},i)=>{
+      root.traverse(o=>o.castShadow=false);
+      group.add(root);
+      if(!i)return;
+      const pool=new THREE.Mesh(plane,light);
+      pool.rotation.x=-Math.PI/2;pool.position.set(0,.028,-4.4);root.add(pool);
+    });
+    // Keep the single catalogue instance across menu visits and bfcache restores.
+    window.addEventListener('pagehide',e=>{
+      if(e.persisted)return;
+      group.removeFromParent();plane.dispose();light.dispose();map.dispose();
+      for(const car of cars)if('dispose' in car)car.dispose();
+    });
+    this.scene.add(group,this.titleFill);
+    return {cars,group};
+  }
   private readonly titleCamera=new THREE.PerspectiveCamera(36,1,.15,1800);
   private titleTime=0;
+  private titleSceneryTime=0;
   private readonly titleFill=new THREE.DirectionalLight(0xffece0,1.45);
   private readonly titleBasis=new THREE.Matrix4();
   private readonly titleFocus=new THREE.Vector3();
   private renderTitle(dt:number){
-    const car=(this.hero??=motor(heroId,undefined,{})).root;
-    if(!car.parent)this.scene.add(car,this.titleFill);
+    const {cars,group}=this.convoy??=this.buildConvoy();
     const camera=this.titleCamera,aspect=this.camera.aspect;
     const portrait=aspect<=1.12;
-    const s=4560;
+    const t=this.reducedMotion.matches?0:(this.titleTime+=Math.min(dt,.08));
+    const travel=t*10;
+    const s=this.track.wrapS(4460+travel);
     const sample=this.track.sampleAt(s);
-    const t=this.reducedMotion.matches?0:(this.titleTime+=dt);
-    const yaw=-.81+.05*Math.sin(t*.28);
-    const distance=7.7+.2*Math.cos(t*.31);
-    car.position.copy(sample.pos).addScaledVector(sample.right,9).addScaledVector(sample.up,.05);
-    car.quaternion.setFromRotationMatrix(this.titleBasis.makeBasis(sample.right,sample.up,this.titleFocus.copy(sample.tangent).negate()));
-    camera.position.copy(car.position).addScaledVector(sample.right,Math.sin(yaw)*distance)
-      .addScaledVector(sample.tangent,Math.cos(yaw)*distance).addScaledVector(sample.up,3.27+.10*Math.sin(t*.24));
+    const car=cars[0].root;
+    const lanes=[-4.8,0,4.8];
+    for(let i=0;i<cars.length;i++){
+      const item=cars[i],row=Math.floor((i-1)/3);
+      const behind=i===0?0:6+row*8+((i-1)%3)*.45;
+      const frame=this.track.sampleAt(this.track.wrapS(s-behind));
+      const lateral=i===0?0:lanes[(i-1)%3]+(row%2?1.7:0);
+      item.root.position.copy(frame.pos).addScaledVector(frame.right,lateral).addScaledVector(frame.up,.04);
+      item.root.quaternion.setFromRotationMatrix(this.titleBasis.makeBasis(frame.right,frame.up,this.titleFocus.copy(frame.tangent).negate()));
+      item.drive(travel,0,false);
+    }
+    const side=-5.8+1.15*Math.sin(t*.16);
+    camera.position.copy(car.position).addScaledVector(sample.right,side)
+      .addScaledVector(sample.tangent,8.6+.5*Math.cos(t*.2)).addScaledVector(sample.up,4.65+.28*Math.sin(t*.21));
     camera.up.copy(sample.up);
-    camera.lookAt(this.titleFocus.copy(car.position).addScaledVector(sample.up,1.54));
+    camera.lookAt(this.titleFocus.copy(car.position).addScaledVector(sample.tangent,-3.8).addScaledVector(sample.up,1.25));
     this.titleFill.position.copy(sample.right).negate().addScaledVector(sample.tangent,.7).addScaledVector(sample.up,.8);
-    this.titleFill.visible=true;
-    const span=portrait?6.16:Math.max(9.9,4.55*aspect);
-    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(span/(2*distance*aspect)));
-    camera.setViewOffset(aspect,1,portrait?.019*aspect:-.17*aspect,portrait?.006:-.025,aspect,1);
-    this.track.headlamps.value.set(s,9);
-    this.track.updateScenery(dt,s,0,car.position);
+    group.visible=this.titleFill.visible=true;
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.max(portrait?14:20,10*aspect)/(28*aspect)));
+    camera.setViewOffset(aspect,1,portrait?0:-.135*aspect,portrait?0:.018,aspect,1);
+    this.track.headlamps.value.set(s,0);
+    this.titleSceneryTime+=dt;
+    if(this.titleSceneryTime>=1/30||t<=.08){
+      this.track.updateScenery(this.titleSceneryTime,s,0,car.position);
+      this.titleSceneryTime=0;
+    }
     this.track.shutter.value=0;
     this.daylight.follow(car.position,sample.tangent);
     this.glow(this.playerVisual,this.aiPack.cars,false,this.track.harbour);
@@ -2113,7 +2257,7 @@ class RollingStartGame {
     const visible=player.visible,rivals=pack.visible;
     player.visible=pack.visible=false;car.visible=true;
     this.renderer.render(this.scene,camera);
-    this.titleFill.visible=car.visible=false;player.visible=visible;pack.visible=rivals;
+    this.titleFill.visible=group.visible=false;player.visible=visible;pack.visible=rivals;
   }
 
   private renderDemo(track:SpeedwayTrack,elapsed:number,shot?:CreditCamera){
@@ -2130,13 +2274,14 @@ class RollingStartGame {
   }
 
   private readonly noRivals: readonly never[] = [];
-  private renderFrame(elapsed:number):void {
+  private renderFrame(elapsed:number,preparingCircuit=false):void {
     if (this.salutePending && canSalute(this.phase, this.practice, this.player, this.track.tunnelEntry)) {
       this.salutePending = false;
       this.track.salute?.(false);
       this.audio.salute(this.track.direction === -1);
     }
-    if(this.phase==='title'&&this.front?.page==='title'&&!this.front.demo){
+    // A hidden title page may still be selected during championship handoff.
+    if(!preparingCircuit&&this.phase==='title'&&this.front?.page==='title'&&!this.front.demo){
       if(this.track.course!==marine)this.selectCircuit(marine);
       if(this.track.direction<0)this.setLayout(false);
       return this.renderTitle(elapsed);
@@ -2210,7 +2355,7 @@ class RollingStartGame {
         if(this.cornerStart&&!this.cornerScored)this.solo.renderGhost();
         this.updatePracticeCue();
       }
-      if(this.broadcast.active)this.broadcast.timing(this.timing.personalBest,this.player.checkpointsCleared,this.track.course.checkpoints?.length??1);
+      if(this.broadcast.active||this.cup.active)this.broadcast.timing(this.timing.personalBest,this.player.checkpointsCleared,this.track.course.checkpoints?.length??1);
       const rev=this.broadcast.active&&this.phase==='countdown'
         ?.28+.55*Math.pow(Math.sin(this.countdownTimer*4),4):0;
       drivingSound(this.audio,this.player,this.track,Math.max(this.gas,rev),this.brake);
@@ -2298,6 +2443,7 @@ class RollingStartGame {
     if (this.phase === 'countdown') {
       if(this.broadcast.establishing(dt))return;
       this.countdownTimer -= dt;
+      if(this.countdownTimer<2.55&&this.seasonIntro.isConnected)this.seasonIntro.remove();
       const step = Math.ceil(this.countdownTimer - 1e-8);
       if (step !== this.lastCountdownStep && step >= 1 && step <= 3) {
         this.lastCountdownStep = step;
@@ -2340,6 +2486,7 @@ class RollingStartGame {
       if (!this.practice && !this.attack) {
         this.raceTimer -= dt;
         this.totalRaceTime += dt;
+        if(!this.challenge&&!this.lan)this.classification.sample(this.aiPack.cars,this.track.totalLength*this.player.totalLaps,this.totalRaceTime);
       }
 
       // Collisions & sparks

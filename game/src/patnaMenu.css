@@ -1,0 +1,440 @@
+﻿#patna-launch {
+  --hot: #ffba36;
+  --line: #effaff40;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  color: #fff;
+  background: #080f16;
+  overflow: auto;
+  font:
+    700 clamp(12px, 1.04vw, 20px)/1.15 Arial,
+    sans-serif;
+  text-transform: uppercase;
+  text-align: left;
+  isolation: isolate;
+  touch-action: pan-y;
+  & * {
+    box-sizing: border-box;
+  }
+  & button,
+  & a {
+    color: inherit;
+    background: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 0;
+    letter-spacing: 0.045em;
+    touch-action: manipulation;
+  }
+  & button:hover,
+  & button:focus-visible,
+  & a:hover {
+    color: var(--hot);
+  }
+  & button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+  & svg {
+    width: 1.24em;
+    height: 1.24em;
+    flex: none;
+  }
+  & small {
+    font-size: 0.78em;
+    letter-spacing: 0.17em;
+    font-weight: 800;
+  }
+  .pn-view,
+  &:before {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: center 38% / cover;
+    transition: filter 0.45s;
+    animation: pn-zoom 18s ease-out forwards;
+  }
+  &:before {
+    content: '';
+    z-index: -1;
+    animation: none;
+    background:
+      linear-gradient(90deg, #050d17ec, transparent 55%, #030b1544),
+      linear-gradient(
+        0deg,
+        #060c12 5%,
+        #060e19f2 26%,
+        #07122291 42%,
+        transparent 64%,
+        #04091185
+      );
+  }
+  &[data-time='night'] .pn-view {
+    filter: brightness(0.46) saturate(0.7) hue-rotate(12deg);
+  }
+  &[data-weather='Rain'] .pn-view {
+    background-color: #5681ad;
+    background-blend-mode: multiply;
+  }
+  &[data-weather='Fog'] .pn-view {
+    background-color: #b4bfc88c;
+    background-blend-mode: screen;
+  }
+  .pn-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 3.5vh 4.65vw;
+    gap: 2vh;
+  }
+  .pn-top,
+  .pn-deck,
+  .pn-footer,
+  .pn-label,
+  .pn-footer div,
+  .pn-back,
+  .pn-ride,
+  aside strong,
+  .pn-go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  .pn-top {
+    font-size: 0.83em;
+    gap: 2em;
+  }
+  .pn-top button {
+    min-height: 2.4em;
+  }
+  .pn-rule {
+    height: 1px;
+    background: var(--line);
+    flex: 1;
+  }
+  .pn-legacy {
+    color: #e7ebf1;
+  }
+  .pn-hero {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pn-heading {
+    animation: pn-arrive 0.45s ease-out;
+  }
+  .pn-heading small {
+    display: flex;
+    align-items: center;
+    color: var(--hot);
+    gap: 1.2em;
+  }
+  .pn-heading i {
+    display: block;
+    width: 4px;
+    height: 1.35em;
+    background: currentColor;
+    transform: skew(-22deg);
+    box-shadow:
+      7px 0,
+      14px 0;
+    margin-right: 1em;
+  }
+  & h1 {
+    font:
+      italic 400 min(7.25vw, 11.3vh)/0.96 Impact,
+      'Arial Black',
+      sans-serif;
+    letter-spacing: -0.025em;
+    margin: 0.16em 0;
+    filter: drop-shadow(0 5px 18px #02071270);
+  }
+  & em {
+    color: var(--hot);
+  }
+  & p {
+    margin: 0;
+    font-size: 0.96em;
+    letter-spacing: 0.16em;
+  }
+  & aside {
+    display: grid;
+    gap: 0.45em;
+    width: 16vw;
+    padding: 1.1em;
+    background: #08131dd9;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    backdrop-filter: blur(10px);
+  }
+  & aside b {
+    float: right;
+    color: var(--hot);
+  }
+  & aside canvas {
+    width: 100%;
+    height: auto;
+  }
+  & aside strong {
+    justify-content: start;
+    gap: 0.5em;
+  }
+  & aside svg,
+  .pn-footer div svg,
+  .pn-ride b {
+    color: var(--hot);
+  }
+  & aside a {
+    font-size: max(9px, 0.65em);
+    text-transform: none;
+    color: #afbbc3;
+    font-weight: 400;
+  }
+  .pn-deck {
+    gap: 3vw;
+    border-block: 1px solid var(--line);
+    padding: 0.55em 0;
+  }
+  .pn-ride {
+    text-align: left;
+    justify-content: start;
+    flex: 1;
+  }
+  .pn-ride canvas {
+    width: min(17vw, 28vh);
+    height: auto;
+    filter: drop-shadow(0 0.45em 0.2em #03080a);
+  }
+  .pn-ride span,
+  .pn-controls {
+    display: grid;
+    gap: 0.5em;
+  }
+  .pn-ride strong {
+    font-size: 1.32em;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+  .pn-ride b {
+    font-size: 0.72em;
+    letter-spacing: 0.1em;
+  }
+  .pn-controls small,
+  .pn-driver {
+    color: #c4d1d9;
+  }
+  .pn-controls div {
+    display: flex;
+    gap: 3px;
+  }
+  .pn-controls button {
+    background: #c3d6e81c;
+    border: 1px solid #ffffff26;
+    border-radius: 3px;
+    padding: 0.73em 1.32vw;
+    font-size: 0.88em;
+  }
+  .pn-controls [aria-pressed='true'] {
+    background: #ffbc3824;
+    border-color: var(--hot);
+    color: var(--hot);
+  }
+  .pn-count {
+    color: var(--hot);
+  }
+  .pn-sites {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1vw;
+  }
+  .pn-sites button {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    text-align: left;
+    height: 14.5vh;
+    min-height: 65px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    padding: 0.95em;
+    transition: transform 0.2s;
+    text-shadow: 0 1px 6px #000;
+  }
+  .pn-sites button:hover {
+    transform: translateY(-3px);
+  }
+  .pn-sites span {
+    background: #061420cb;
+    border-radius: 2px;
+    padding: 0.24em 0.44em;
+    font-size: 0.78em;
+  }
+  .pn-sites strong {
+    font-size: 1.1em;
+    letter-spacing: 0;
+    font-weight: 900;
+  }
+  .pn-sites [aria-pressed='true'] {
+    box-shadow: inset 0 0 0 3px var(--hot);
+    color: var(--hot);
+  }
+  .pn-sites [aria-pressed='true'] span {
+    background: var(--hot);
+    color: #070b11;
+    text-shadow: none;
+  }
+  .pn-footer div {
+    white-space: pre-wrap;
+    letter-spacing: 0.08em;
+    font-size: 0.92em;
+  }
+  .pn-go {
+    font: italic 1000 1.42em Arial;
+    color: #0d131a;
+    background: var(--hot);
+    padding: 0.85em 1.6em;
+    gap: 2em;
+    clip-path: polygon(5% 0, 100% 0, 100% 100%, 0 100%);
+    letter-spacing: -0.025em;
+  }
+  .pn-go:hover,
+  .pn-go:focus-visible {
+    background: #ffcf68;
+    color: #0d131a;
+  }
+  .pn-loading:not([hidden]) {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    background: #040911e6;
+    color: var(--hot);
+    letter-spacing: 0.18em;
+  }
+}
+@keyframes pn-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-2vw);
+  }
+}
+@keyframes pn-zoom {
+  from {
+    background-size: auto 106%;
+  }
+  to {
+    background-size: auto 110%;
+  }
+}
+body #road-session .patna-tools {
+  position: absolute;
+  top: calc(var(--pad) + 3.1em);
+  right: 6%;
+  font-size: 0.8em;
+  background: #10141bc9;
+}
+body #road-session.expanded .patna-tools {
+  display: none;
+}
+@media (min-aspect-ratio: 16/9) {
+  #patna-launch .pn-view {
+    animation: none;
+  }
+}
+@media (max-width: 960px), (max-height: 600px) {
+  #patna-launch {
+    .pn-content {
+      padding: 2vh 3vw;
+      gap: 1.45vh;
+    }
+    .pn-deck {
+      gap: 1.4vw;
+    }
+    .pn-ride canvas {
+      width: 14vw;
+    }
+    .pn-sites button {
+      padding: 0.6em;
+    }
+    .pn-sites strong {
+      font-size: 0.9em;
+    }
+    & aside {
+      width: 20vw;
+      padding: 0.7em;
+      font-size: 0.87em;
+    }
+    .pn-go {
+      font-size: 1.2em;
+      padding: 0.65em 1.4em;
+    }
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #patna-launch {
+    .pn-content {
+      padding: 2vh 4vw;
+    }
+    .pn-hero {
+      align-items: start;
+      min-height: 27vh;
+    }
+    & h1 {
+      font-size: 10vw;
+    }
+    & p {
+      max-width: 45vw;
+      font-size: 0.74em;
+    }
+    & aside {
+      width: 32vw;
+      font-size: 0.74em;
+      align-self: end;
+    }
+    .pn-view {
+      background-position: 59% center;
+    }
+    .pn-deck {
+      flex-wrap: wrap;
+      gap: 1em;
+    }
+    .pn-ride {
+      flex-basis: 100%;
+    }
+    .pn-ride canvas {
+      width: 36vw;
+    }
+    .pn-controls {
+      font-size: 0.9em;
+    }
+    .pn-sites {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pn-sites button {
+      height: 10vh;
+    }
+    .pn-footer div {
+      font-size: 0.82em;
+      white-space: normal;
+    }
+    .pn-go {
+      flex: none;
+      gap: 0.5em;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #patna-launch :is(.pn-view, .pn-heading) {
+    animation: none;
+  }
+}

@@ -1,3 +1,6 @@
+import {motor,buildFor} from './motorpool';
+import {paints} from './garage';
+import type {Entry} from './championship';
 import * as T from 'three';
 import {createStockCarMesh,type CarLivery} from './carMesh';
 import type {SpeedwayTrack} from './track';
@@ -7,14 +10,21 @@ export type ParadeScene={
   renderer:T.WebGLRenderer,scene:T.Scene,track:SpeedwayTrack,daylight:Daylight
 };
 
-// The race has already finished on Harbour City. Keep the scenery and light rig,
+// The race has already finished on the season finale circuit. Keep the scenery and light rig,
 // but leave the raced cars, their damage, and all timing state untouched.
-export function parade({renderer,scene,track,daylight}:ParadeScene,liveries:CarLivery[],onTime:(time:number)=>void){
+export function parade({renderer,scene,track,daylight}:ParadeScene,liveries:CarLivery[],onTime:(time:number)=>void,player?:{place:number,entry?:Entry}){
   const hidden=scene.children.filter(o=>o.visible&&o!==track.group&&(o instanceof T.Group||o instanceof T.Mesh));
   hidden.forEach(o=>o.visible=false);
   const group=new T.Group();
   scene.add(group);
-  const cars=liveries.map(livery=>{
+  const cars=liveries.map((livery,i)=>{
+    const entry=player?.place===i?player.entry:undefined;
+    if(entry&&entry.car>=0){
+      const model=motor(entry.car,undefined,{...buildFor(entry.car),driver:entry.driver});
+      group.add(model.root);
+      return {root:model.root,setWheelTravel:(distance:number)=>model.drive(distance,0,false),dispose:model.dispose};
+    }
+    if(entry)livery=paints[entry.paint];
     const car=createStockCarMesh(livery);
     car.root.traverse(o=>{if(o instanceof T.Mesh&&!o.material.transparent)o.castShadow=true});
     group.add(car.root);
@@ -101,6 +111,6 @@ export function parade({renderer,scene,track,daylight}:ParadeScene,liveries:CarL
     hidden.forEach(o=>o.visible=true);
     rain.dispose();strips.dispose();foil.dispose();
     // Tyres, shadow, geometry and paint textures are shared with the race.
-    for(const car of cars)for(const part of car.bodyGroup.children)((part as T.Mesh).material as T.Material).dispose();
+    for(const car of cars)if('dispose' in car)car.dispose();else for(const part of car.bodyGroup.children)((part as T.Mesh).material as T.Material).dispose();
   };
 }

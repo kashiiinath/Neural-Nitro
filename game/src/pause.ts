@@ -62,7 +62,9 @@ export class PitMenu {
           <button>Cancel</button><button>Retire</button>
         </div>
         <div class="pit-actions" data-page="settings" hidden>
+          <strong class="mix-heading">Audio mix</strong>
           ${names.map(name=>`<button class="mix-row"><span>${name}</span><i data-step="-1">−</i><em></em><i data-step="1">+</i><b></b></button>`).join('')}
+          <strong class="mix-heading">Display &amp; camera</strong>
           <button>Speed units <b></b></button>
           <button>Camera shake <b></b></button>
           <button>Fullscreen <b></b></button>
@@ -203,6 +205,7 @@ export class PitMenu {
     this.stopSample();
     stopScroll();
     this.page=page;
+    this.panel.classList.toggle('from-title',this.fromTitle);
     this.panel.classList.toggle('mixing',page==='settings');
     this.panel.classList.toggle('reading-updates',page==='updates');
     const practice=document.body.classList.contains('practising');
