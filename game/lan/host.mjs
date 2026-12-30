@@ -17,7 +17,7 @@ const room=new Room(urls);
 const root=fileURLToPath(new URL('./game/',import.meta.url));
 const html=readFileSync(root+'index.html');
 const assets=new Set(readdirSync(root+'assets'));
-const types={js:'text/javascript',css:'text/css',mp3:'audio/mpeg',flac:'audio/flac'};
+const types={glb:'model/gltf-binary',hdr:'application/octet-stream',jpg:'image/jpeg',js:'text/javascript',css:'text/css',mp3:'audio/mpeg',flac:'audio/flac'};
 const server=createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','no-referrer');
@@ -50,7 +50,7 @@ const server=createServer(async(req,res)=>{
 server.on('error',e=>{console.error(e.code==='EADDRINUSE'?'Port in use. Close any previous host or set PORT.':e.message);process.exitCode=1});
 server.listen(port,'0.0.0.0',()=>{
  const home='http://127.0.0.1:'+port+base;
- console.log('\nROLLING START   /   LAN RACE\n\n1. Open on this computer: '+home+'\n2. On the same Wi-Fi, scan the QR code on the opening screen or open:\n'+(urls[0]||'Connect to a home Wi-Fi or Ethernet network and restart.')+'\n\nThe first driver to join controls the lobby. Keep this window open. Ctrl+C stops the host.\n');
+ console.log('\nNEURAL NITRO   /   LAN RACE\n\n1. Open on this computer: '+home+'\n2. On the same Wi-Fi, scan the QR code on the opening screen or open:\n'+(urls[0]||'Connect to a home Wi-Fi or Ethernet network and restart.')+'\n\nThe first driver to join controls the lobby. Keep this window open. Ctrl+C stops the host.\n');
  setInterval(()=>room.advance(performance.now()),5).unref();
  if(process.argv.includes('--open')){
   const win=process.platform==='win32';

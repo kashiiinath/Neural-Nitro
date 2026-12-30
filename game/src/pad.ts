@@ -258,7 +258,7 @@ export class RacePad {
   tabAvailable(side:4|5){
     return this.order[0]!==side && this.order[1]!==side && this.order[8]!==side;
   }
-  get wheel(){return this.deviceId==='Rolling Start wheel'}
+  get wheel(){return this.deviceId==='NEURAL NITRO wheel'}
   get shoulderLabels(){return promptsFor(this.deviceId)}
   private previous = 0;
   private edges = 0;

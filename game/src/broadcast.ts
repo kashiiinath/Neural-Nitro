@@ -88,7 +88,7 @@ export class Broadcast {
       // Brief dips between independent camera positions avoid flying through the grid.
       const cut=grid?Math.min(Math.abs(this.hold-1.2),this.hold):Math.min(5-left,Math.abs(left-4.15));
       this.slate.style.backgroundColor='rgba(5,9,16,'+(.78*(1-ease(cut,0,.13)))+')';
-      const caption=wide?track.course.name:grid?'40 CARS  /  '+p.totalLaps+' LAPS':rival?'ROLLING START':this.entry;
+      const caption=wide?track.course.name:grid?'40 CARS  /  '+p.totalLaps+' LAPS':rival?'NEURAL NITRO':this.entry;
       write(this.slate.querySelector('small')!,wide?'ARCADE   /   '+(track.totalLength/1000).toFixed(2)+' KM':grid?'STARTING GRID   /   P'+this.rank:rival?'ON TRACK':'PLAYER');
       write(this.slate.querySelector('strong')!,caption);
       let eye:T.Vector3,aim:T.Vector3;

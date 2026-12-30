@@ -41,6 +41,7 @@ export async function openDistrict(r: T.WebGLRenderer, options: Options) {
     )
     scene.backgroundIntensity = night ? 0.035 : rain ? 0.34 : mist ? 0.62 : 0.83
     scene.environmentIntensity = night ? 0.16 : rain ? 0.46 : 0.77
+    district.lamps.emissiveIntensity = night ? 1.6 : 0
     district.glass.emissive.setHex(night ? 0x5f4828 : 0)
     env.road.roughness = rain ? 0.38 : roughness
     for (const light of scene.children) {
@@ -98,8 +99,9 @@ export async function openDistrict(r: T.WebGLRenderer, options: Options) {
         fog.density = aerial ? 0.00037 : density
         const s = Math.sin(heading),
           c = -Math.cos(heading)
-        headlights.position.set(x + s * 2, 1.05, z + c * 2)
-        headlights.target.position.set(x + s * 14, 0.15, z + c * 14)
+        const height = district.ground(x, z)
+        headlights.position.set(x + s * 2, height + 1.05, z + c * 2)
+        headlights.target.position.set(x + s * 14, height + 0.15, z + c * 14)
         if (streaks) {
           streaks.position.copy(cam.position)
           const a = streaks.geometry.getAttribute('position')

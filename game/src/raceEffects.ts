@@ -300,24 +300,149 @@ class Fragments {
   }
 }
 
-export class RaceEffects {
+type SmokeFrame = { tangent: THREE.Vector3; right: THREE.Vector3; up: THREE.Vector3 };
+
+// The same shader, heat envelope and distance-based emission for tracks and streets.
+class TyreSmoke {
+  protected readonly smoke = new Spray(128, false);
+  protected readonly origin = new THREE.Vector3();
+  protected readonly velocity = new THREE.Vector3();
+  protected now = 0;
+  protected smokePhase = 0;
+  protected heat = 0;
+  private rate = 0;
+
+  protected meter(dt:number, player:PlayerCarPhysics, street = false, streetSlip = 0) {
+    // Project travel into the tyre frame. A car already travelling in the
+    // direction its nose points has less scrub than one rotating across it.
+    const slip = player.isDrifting || player.spinning ? player.rearSlip : streetSlip;
+    const angle = player.spinning ? player.heading + player.driftAngle : player.driftAngle;
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    const lateral = street ? (player.maneuvering ? 0 : player.lateralVel * .15) : player.lateralVel;
+    const scrub = player.speed * sin + lateral * cos;
+    const rolling = player.spinning ? player.speed : Math.max(0, player.speed * cos - lateral * sin);
+    const spin = .28 * rolling * player.gasAmount * slip;
+    // Street corners and powered circles develop full scrub at lower speeds.
+    const friction = smoothstep(Math.hypot(scrub, spin), street ? .5 : 2, street ? 18 : 38);
+    const speedFactor = street ? smoothstep(player.speed, 4, 10) : smoothstep(player.speed, 22, 58);
+    const target = slip * speedFactor * (.26 + .74 * friction)
+      * (.75 + .25 * player.gasAmount);
+    // A short puff as the rear breaks loose, before sustained scrub builds.
+    if (!this.heat && slip > .25) {
+      this.heat = Math.min(.44, .7 * slip) * speedFactor;
+      this.smokePhase = 1;
+    }
+    this.heat = damp(this.heat, target, target > this.heat ? 17 : 24, dt);
+    if (this.heat < .015) {
+      this.smokePhase = 0;
+      if (!slip) this.heat = 0;
+      return -1;
+    }
+
+    // Meter puffs by wheel travel, including the extra spin under power.
+    // The fractional remainder locates the contact between simulation ticks.
+    const rate = Math.min(105, (rolling + spin) * (.46 + .56 * this.heat) * (street ? 1.6 : 1));
+    this.rate = rate;
+    this.smokePhase += rate * dt;
+    const emissions = Math.floor(this.smokePhase);
+    this.smokePhase -= emissions;
+    return emissions;
+  }
+
+  protected puffs(player:PlayerCarPhysics, tyre:THREE.Vector3, side:number, bias:number,
+                  emissions:number, road:SmokeFrame, light:number, lateralVel:number) {
+    const load = this.heat * (1 + side * bias);
+    for (let j = emissions - 1; j >= 0; j--) {
+      const lag = (this.smokePhase + j) / this.rate;
+      this.origin.copy(tyre).addScaledVector(road.tangent, -player.speed * lag)
+        .addScaledVector(road.right, side * Math.random() * .14 - lateralVel * lag);
+      this.velocity.copy(road.tangent).multiplyScalar(player.speed * (.18 + .13 * Math.random()))
+        .addScaledVector(road.right, lateralVel * .24 + side * (1.3 + Math.random() * 2))
+        .addScaledVector(road.up, 1.5 + .7 * load + Math.random() * .8);
+      this.smoke.emit(this.now - lag, this.origin, this.velocity, .32 + .16 * load + Math.random() * .09,
+        .27 + .12 * load + .1 * Math.random(), .44 * load, light, road.up);
+    }
+  }
+}
+
+// Street sessions integrate their own heading and position. The physics car's
+// track-space worldPos/worldQuat do not follow that transform.
+export class StreetSmoke extends TyreSmoke {
+  private readonly rear: THREE.Vector3[];
+  private readonly tyre = new THREE.Vector3();
+  private readonly frame = {
+    tangent: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3()
+  };
+
+  constructor(scene:THREE.Scene, wheels:readonly THREE.Mesh[],
+              private readonly height:(x:number,z:number)=>number) {
+    super();
+    this.rear = wheels.filter(w => w.position.z > 0).map(w => w.position);
+    this.smoke.mesh.name = 'Rear tyre smoke';
+    scene.add(this.smoke.mesh);
+  }
+
+  update(dt:number, p:PlayerCarPhysics, pos:{x:number;z:number}, heading:number, shade=0) {
+    this.now += dt;
+    // The street solver applies only 15% of the lateral velocity in world space.
+    // A powered tight circle uses the low-speed bicycle model, which clears rearSlip.
+    const lateral = p.maneuvering ? 0 : p.lateralVel * .15;
+    const lock = smoothstep(Math.abs(p.steerInput), .63, .98);
+    const scrub = Math.abs(p.speed * Math.sin(p.driftAngle) + lateral * Math.cos(p.driftAngle));
+    const circle = p.maneuvering && !p.reversing ? p.gasAmount * smoothstep(p.speed, 5, 8) : 0;
+    const slip = lock * Math.max(circle, .74 * smoothstep(scrub, 3, 8));
+    const count = this.meter(dt, p, true, slip);
+    if (count > 0) {
+      const yaw = heading - p.bodyYaw, s = Math.sin(yaw), c = Math.cos(yaw);
+      const { tangent, right, up } = this.frame;
+      for (const wheel of this.rear) {
+        const x = pos.x + c * wheel.x - s * wheel.z;
+        const z = pos.z + s * wheel.x + c * wheel.z;
+        const y = this.height(x,z);
+        // Sample the slope at each tyre, limiting discontinuities at pavement edges.
+        up.set(this.height(x-.5,z)-this.height(x+.5,z), 1,
+               this.height(x,z-.5)-this.height(x,z+.5)).normalize();
+        tangent.set(Math.sin(heading),0,-Math.cos(heading));
+        right.crossVectors(tangent,up).normalize();
+        tangent.crossVectors(up,right);
+        this.tyre.set(x,y+.022,z);
+        this.puffs(p,this.tyre,Math.sign(wheel.x),clamp(.34*p.driftAngle,-.17,.17),
+          count,this.frame,.99-.57*shade,lateral);
+      }
+    }
+    this.smoke.update(this.now);
+  }
+
+  fade(dt:number) {
+    this.now += dt;
+    this.smoke.update(this.now);
+  }
+
+  reset() {
+    this.now = this.heat = this.smokePhase = 0;
+    this.smoke.reset();
+  }
+
+  dispose() {
+    this.smoke.mesh.removeFromParent();
+    this.smoke.geometry.dispose();
+    this.smoke.mesh.material.dispose();
+  }
+}
+
+export class RaceEffects extends TyreSmoke {
   private readonly fragments = new Fragments();
   readonly group = new THREE.Group();
-  private readonly smoke = new Spray(128, false);
   private readonly sparks = new Spray(96, true);
   private readonly trails = new TyreTrails();
   private readonly tyres = [new THREE.Vector3(), new THREE.Vector3()];
   private readonly across = new THREE.Vector3();
-  private readonly origin = new THREE.Vector3();
-  private readonly velocity = new THREE.Vector3();
-  private now = 0;
-  private smokePhase = 0;
   private readonly rivalPhase = new Float32Array(39);
-  private heat = 0;
   private lastLateralVel = 0;
   private lastSpeed = 0;
 
   constructor() {
+    super();
     this.group.add(this.fragments.mesh, this.trails.mesh, this.smoke.mesh, this.sparks.mesh);
   }
 
@@ -389,37 +514,8 @@ export class RaceEffects {
   }
 
   private slide(dt: number, player: PlayerCarPhysics, track: SpeedwayTrack) {
-    // Project travel into the tyre frame. A car already travelling in the
-    // direction its nose points has less scrub than one rotating across it.
-    const slip = player.isDrifting || player.spinning ? player.rearSlip : 0;
-    const angle = player.spinning ? player.heading + player.driftAngle : player.driftAngle;
-    const sin = Math.sin(angle), cos = Math.cos(angle);
-    const scrub = player.speed * sin + player.lateralVel * cos;
-    const rolling = player.spinning ? player.speed : Math.max(0, player.speed * cos - player.lateralVel * sin);
-    const spin = .28 * rolling * player.gasAmount * slip;
-    const friction = smoothstep(Math.hypot(scrub, spin), 2, 38);
-    const speedFactor = smoothstep(player.speed, 22, 58);
-    const target = slip * speedFactor * (.26 + .74 * friction)
-      * (.75 + .25 * player.gasAmount);
-    // A short puff as the rear breaks loose, before sustained scrub builds.
-    if (!this.heat && slip > .25) {
-      this.heat = Math.min(.44, .7 * slip) * speedFactor;
-      this.smokePhase = 1;
-    }
-    this.heat = damp(this.heat, target, target > this.heat ? 17 : 24, dt);
-    if (this.heat < .015) {
-      this.trails.release();
-      this.smokePhase = 0;
-      if (!slip) this.heat = 0;
-      return;
-    }
-
-    // Meter puffs by wheel travel, including the extra spin under power.
-    // The fractional remainder locates the contact between simulation ticks.
-    const rate = Math.min(105, (rolling + spin) * (.46 + .56 * this.heat));
-    this.smokePhase += rate * dt;
-    const emissions = Math.floor(this.smokePhase);
-    this.smokePhase -= emissions;
+    const emissions = this.meter(dt, player);
+    if (emissions < 0) { this.trails.release(); return; }
     const frame = track.sampleAt(player.s);
     const bias = clamp(.34 * player.driftAngle, -.17, .17);
     this.across.set(1, 0, 0).applyQuaternion(player.worldQuat);
@@ -435,17 +531,7 @@ export class RaceEffects {
       const curb = clamp((Math.abs(x) - track.halfWidthAt(player.s+ds)) / track.curbWidth, 0, 1);
       const lift = .022 + .155 * curb - tyre.dot(road.up);
       tyre.add(road.pos).addScaledVector(road.up, lift);
-      const load = this.heat * (1 + side * bias);
-      for (let j = emissions - 1; j >= 0; j--) {
-        const lag = (this.smokePhase + j) / rate;
-        this.origin.copy(tyre).addScaledVector(road.tangent, -player.speed * lag)
-          .addScaledVector(road.right, side * Math.random() * .14 - player.lateralVel * lag);
-        this.velocity.copy(road.tangent).multiplyScalar(player.speed * (.18 + .13 * Math.random()))
-          .addScaledVector(road.right, player.lateralVel * .24 + side * (1.3 + Math.random() * 2))
-          .addScaledVector(road.up, 1.5 + .7 * load + Math.random() * .8);
-        this.smoke.emit(this.now - lag, this.origin, this.velocity, .32 + .16 * load + Math.random() * .09,
-          .27 + .12 * load + .1 * Math.random(), .44 * load, .99 - track.tunnelShade(road.s) * .57, road.up);
-      }
+      this.puffs(player, tyre, side, bias, emissions, road, .99 - track.tunnelShade(road.s) * .57, player.lateralVel);
     }
     this.trails.append(this.tyres, this.across, this.heat * (.56 + Math.random() * .06), bias);
   }

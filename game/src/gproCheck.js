@@ -103,7 +103,7 @@ export function setup(root,logo){
   hid.addEventListener('disconnect',onDisconnect);
   el('github').onclick=()=>{
     if(!report)return;
-    const url=new URL('https://github.com/takJohn/rolling-start/issues/new');
+    const url=new URL('https://github.com/kashiiinath/Neural-Nitro/issues/new');
     url.searchParams.set('title','[Wheel] G PRO compatibility report');
     url.searchParams.set('body',el('summary').textContent);
     window.open(url.href,'_blank','noopener,noreferrer');
@@ -132,7 +132,7 @@ export function setup(root,logo){
       devices=selected;
       const ua=navigator.userAgent||'';
       const browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chromium family':'Other browser';
-      report={browser,schema:'rolling-start-gpro-1',motorCommands:0,interfaces:devices.map(inspect)};
+      report={browser,schema:'neural-nitro-gpro-1',motorCommands:0,interfaces:devices.map(inspect)};
       render();status('Scan complete. No interfaces opened. Force feedback remains off in this tool.');
     }catch(e){reset('Scan unavailable ('+e.name+'). Check browser permissions and try again.')}
     finally{el('scan').disabled=false}
@@ -155,7 +155,7 @@ export function setup(root,logo){
     if(!report)return;
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([el('raw').textContent],{type:'application/json'}));
-    a.download='Rolling-Start-G-PRO.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    a.download='Neural-Nitro-G-PRO.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
   return ()=>{revision++;hid.removeEventListener('disconnect',onDisconnect);devices=[];report=null};
 }

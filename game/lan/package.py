@@ -16,7 +16,7 @@ checks={
 for suffix,expected in checks.items():
     if hashlib.sha256((archives/(runtime+suffix)).read_bytes()).hexdigest()!=expected:
         raise ValueError('Incorrect Node archive '+suffix)
-for file in ['RollingStart.html','RollingStart-LAN/game/index.html']:
+for file in ['NeuralNitro.html','NeuralNitro-LAN/game/index.html']:
     if 'v'+version+' ' not in Path(file).read_text():
         raise ValueError('Rebuild '+file)
 
@@ -46,23 +46,23 @@ if [[ "$(uname -m)" == arm64 ]]; then arch=arm64; fi
             (engine/'node.exe').write_bytes(src.read(name+'/node.exe'))
             (engine/'LICENSE.txt').write_bytes(src.read(name+'/LICENSE'))
         (root/launcher).write_bytes(b'@echo off\r\npushd "%~dp0" || exit /b 1\r\n"runtime\\node.exe" host.mjs --open\r\nif errorlevel 1 pause\r\npopd\r\n')
-    source=Path('RollingStart-LAN')
+    source=Path('NeuralNitro-LAN')
     for file in ['host.mjs','LICENSE','QR-LICENSE.txt']:
         shutil.copyfile(source/file,root/file)
     shutil.copytree(source/'game',root/'game')
-    shutil.copyfile('RollingStart.html',root/'RollingStart.html')
+    shutil.copyfile('NeuralNitro.html',root/'NeuralNitro.html')
     notes=(source/'README.txt').read_text()
-    (root/'README.txt').write_text(f"""ROLLING START v{version}    /    {platform}
+    (root/'README.txt').write_text(f"""NEURAL NITRO v{version}    /    {platform}
 Extract the whole ZIP first. Keep the files and folders together.
 
 SOLO AND SPLIT SCREEN
-Open RollingStart.html in your browser. No connection required.
+Open NeuralNitro.html in your browser. No connection required.
 
 LAN MULTIPLAYER
 Double-click {launcher} on one computer.
 The included Node.js runtime runs the host. Guests need only a browser.
 """+notes[notes.index('Keep the terminal open.'):])
-    target=output/f'RollingStart-LAN-{platform}-v{version}.zip'
+    target=output/f'NeuralNitro-LAN-{platform}-v{version}.zip'
     with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for f in sorted(root.rglob('*')):
             if f.is_file():z.write(f,f.relative_to(root.parent))
@@ -72,6 +72,6 @@ The included Node.js runtime runs the host. Guests need only a browser.
 
 for platform in ['Windows-x64','Mac']:
     with tempfile.TemporaryDirectory() as stage:
-        root=Path(stage)/'Rolling Start'
+        root=Path(stage)/'NEURAL NITRO'
         root.mkdir()
         pack(platform,root)

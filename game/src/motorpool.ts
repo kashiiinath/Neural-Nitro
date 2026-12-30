@@ -1,14 +1,34 @@
 import * as T from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import catalog from '../coachwork/coachwork.glb?url';
 import {roadRunningGear} from './carMesh';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const fleet=[
  {name:'Vela S',type:'Mid-engine wedge',color:0xff5318,axle:1.38,top:310,drive:1.09,turn:1.06,brake:1.08},
  {name:'Ironclad 8',type:'Long-hood muscle',color:0x436cca,axle:1.51,top:288,drive:1.16,turn:.85,brake:.92},
- {name:'Kite RX',type:'Rally hatch',color:0xf5d336,axle:1.21,top:236,drive:.94,turn:1.27,brake:1.12},
+ {name:'Vektor M5',type:'Performance sedan',color:0x1967c8,axle:1.49,top:305,drive:1.17,turn:1.01,brake:1.12},
  {name:'Meridian GT',type:'Touring fastback',color:0x12ae99,axle:1.4,top:298,drive:1,turn:1,brake:1},
- {name:'Sentinel R',type:'Sport sedan',color:0xe9ebed,axle:1.48,top:271,drive:.98,turn:.93,brake:1.03}
+ {name:'Sentinel R',type:'Sport sedan',color:0xe9ebed,axle:1.48,top:271,drive:.98,turn:.93,brake:1.03},
+ {name:'Stallion GT',type:'V8 fastback',color:0xc52127,axle:1.365,top:282,drive:1.14,turn:.96,brake:1.04},
+ {name:'Regent V12',type:'Luxury saloon',color:0x172336,axle:1.66,top:250,drive:.95,turn:.79,brake:1.02},
+ {name:'Apex RS',type:'Track special',color:0xe8ebe8,axle:1.235,top:296,drive:1.13,turn:1.26,brake:1.18}
 ];
+
+// Separate from selectable car IDs. The procedural patrol body uses template 5.
+export const patrolId=-2;
+const coachwork = new Map([
+ [2,{name:'Vektor',accent:0x222634,rim:3,length:5.02}],
+ [5,{name:'Stallion',accent:0x191c20,rim:1,length:4.814}],
+ [6,{name:'Regent',accent:0xc5bec1,rim:5,length:5.69}],
+ [7,{name:'Apex',accent:0xdf161d,rim:0,length:4.596}]
+]);
+let catalogue:T.Group;
+export async function loadCoachwork(){
+  if(catalogue)return;
+  catalogue=(await new GLTFLoader().loadAsync(catalog)).scene;
+}
+
 
 type P=[number,number,number];
 type Mat=T.Material;
@@ -93,7 +113,7 @@ export const drivers:Record<string,{name:string,number:string,accent:string}>={
 
 // Longitudinal bounds clear the intakes, seams and recessed door handles.
 const doorBounds:Record<string,[number,number]>={
-  'Kite RX':[-.67,-.14], 'Vela S':[-.79,.39], 'Ironclad 8':[-.84,.57],
+  'Vela S':[-.79,.39], 'Ironclad 8':[-.84,.57],
   'Meridian GT':[-.52,.52], 'Sentinel R':[-.89,-.15]
 };
 const films=new Map<string,T.MeshStandardMaterial>();
@@ -150,7 +170,9 @@ function tag(index:number){
 
 const cache=new Map<number,T.Group>();
 function body(index:number){
-  const police=index===5,id=police?4:index,car=fleet[id],shape=shapes[id];
+  const police=index===patrolId,id=police?4:index,car=fleet[id],shape=shapes[id]??shapes[4];
+  const model=coachwork.get(index);
+  if(police)index=5;
   const {ends:[front,rear],base,rail,roof,half,r}=shape;
   const axle=car.axle,envMap=roadRunningGear().sky;
   const metallic=(name:string,color:number,metalness:number,roughness:number,coat=0)=>
@@ -159,7 +181,7 @@ function body(index:number){
   const dark=metallic('Satin carbon',0x151a21,.22,.39,.19);
   const silver=metallic('Brushed aluminium',0xb9c5cb,.72,.23,.42);
   const trim=new T.MeshLambertMaterial({name:'Recesses',color:0x090b11,side:T.DoubleSide});
-  const accent=metallic('Coach stripe',[0x1d2128,0xe7ecf3,0x152235,0xc0a370,0x203149][id],.45,.32);
+  const accent=metallic('Coach stripe',model?.accent??[0x1d2128,0xe7ecf3,0x152235,0xc0a370,0x203149][id],.45,.32);
   const glass=metallic('Solar glass',0x101e2e,.54,.135,1);
   glass.transparent=true;glass.opacity=.89;glass.envMapIntensity=1.75;glass.depthWrite=false;glass.forceSinglePass=true;
   const lamp=(name:string,color:number)=>new T.MeshBasicMaterial({name,color,side:T.DoubleSide});
@@ -171,6 +193,49 @@ function body(index:number){
   }
   const skirt=part('Skirts',dark),bands=part('Bands',accent);
   const wing=part('Wing',id===0||id===2?dark:paint);
+  if(model){
+    const shell=catalogue.getObjectByName(model.name)!.clone();
+    const root=new T.Group();
+    root.add(shell);
+    const wingStripe=part('Wing stripe',accent);
+    const finishes:Record<string,Mat>={
+      Vinyl:driverVinyl('Vela S')!,
+      Caliper:metallic('Calipers',index===7?0xffb720:0xae1422,.31,.26,.65),
+      WingStripe:wingStripe,
+      Enamel:paint,Black:trim,Chrome:silver,Glass:glass,Carbon:dark,Accent:accent,
+      FrontLip:part('Front lip',dark),RearLip:part('Rear lip',dark),Skirts:skirt,
+      LED:white,Brake:red,Orange:amber,Bands:bands,Wing:part('Wing',dark),
+      Lens:metallic('Tail lens',0x720815,.24,.175,1),
+      Interior:metallic('Interior',0x1b1d25,.04,.78)
+    };
+    glass.opacity=.95;
+    glass.depthWrite=true;
+    shell.traverse(o=>{
+      if(!(o instanceof T.Mesh))return;
+      const key=o.name.slice(model.name.length+1);
+      o.material=finishes[key];o.name=o.material.name;
+      if(key==='Vinyl'){
+        // Mirror the U direction on the driver's side so lettering reads on both doors.
+        const pos=o.geometry.getAttribute('position');
+        const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2);
+        for(let i=0;i<pos.count;i++){
+          uv.setXY(i,.5+Math.sign(pos.getX(i))*(pos.getZ(i)+.292)/.65,(pos.getY(i)-.36)/.245);
+        }
+        o.geometry.setAttribute('uv',uv);
+      }
+      o.castShadow=o.receiveShadow=true;
+    });
+    const detail=new Panels();
+    const plate=lettering(512,128,g=>{
+      g.fillStyle='#0e121a';g.fillRect(0,0,512,128);
+      g.fillStyle='#ff5528';g.fillRect(8,8,18,112);
+      g.fillStyle='white';g.textAlign='center';g.font='900 63px Arial';
+      g.fillText(car.name.toUpperCase(),266,88,444);
+    });
+    detail.patch(plate,8,1,(u,v)=>[(u-.5)*.495,.382+v*.122,model.length/2+.049-.021*(u-.5)**2]);
+    root.add(detail.build());
+    return root;
+  }
   const p=new Panels(),length=rear-front;
   const width=(z:number)=>loft(shape.width,(z-front)/length);
   const deck=(z:number)=>loft(shape.deck,(z-front)/length);
@@ -473,9 +538,11 @@ export const heroId=fleet.findIndex(car=>drivers[car.name]?.name==='KASHI');
 export const rimStyles=[0,1,2,3,4];
 export type Build=Partial<Record<'paint'|'accent'|'finish'|'rim'|'metal'|'polish'|'wing'|'front'|'rear'|'skirts'|'driver'|'bands'|'lights',number>>;
 export const carDriver=(index:number)=>drivers[fleet[index].name]?fleet[index].name:'';
+// The old hatchback's paint and livery settings should not transfer to the sedan.
+const buildKey=(id:number)=>'nn.build.'+(id===2?'vektor':id);
 export function buildFor(id:number):Build{
   try{
-    const saved=JSON.parse(localStorage.getItem('nn.build.'+id)||'{}');
+    const saved=JSON.parse(localStorage.getItem(buildKey(id))||'{}');
     const limits:Required<Build>={paint:palette.length,accent:palette.length,metal:palette.length,
       finish:2,polish:2,rim:rimStyles.length,wing:1,front:1,rear:1,skirts:1,
       driver:Object.keys(drivers).length,bands:1,lights:lamps.length-1};
@@ -488,21 +555,21 @@ export function buildFor(id:number):Build{
   }catch{return {}}
 }
 export function saveBuild(id:number,build:Build){
-  try{localStorage.setItem('nn.build.'+id,JSON.stringify(build))}catch{}
+  try{localStorage.setItem(buildKey(id),JSON.stringify(build))}catch{}
 }
-export function motor(index:number,color?:number,build:Build=color===undefined&&index<5?buildFor(index):{}){
+export function motor(index:number,color?:number,build:Build=color===undefined&&index!==patrolId?buildFor(index):{}){
   if(!cache.has(index))cache.set(index,body(index));
-  const root=cache.get(index)!.clone(),id=Math.min(index,4),spec=shapes[id];
-  root.name=index===5?'Patrol Interceptor':fleet[index].name;
+  const root=cache.get(index)!.clone(),id=index===patrolId?4:index,spec=shapes[id],model=coachwork.get(index);
+  root.name=index===patrolId?'Patrol Interceptor':fleet[index].name;
   const dynamic=new Map<string,T.MeshBasicMaterial>();
   const owned:Mat[]=[];
   root.traverse(o=>{
     if(!(o instanceof T.Mesh))return;
     const part=o.name;
-    if(part==='Wing'&&build.wing||part==='Front lip'&&build.front||part==='Rear lip'&&build.rear||
+    if((part==='Wing'||part==='Wing stripe')&&build.wing||part==='Front lip'&&build.front||part==='Rear lip'&&build.rear||
       part==='Skirts'&&build.skirts||part==='Bands'&&build.bands)o.visible=false;
-    const painted=part==='Enamel'||part==='Wing'&&id!==2&&id!==0;
-    const stripe=part==='Coach stripe'||part==='Bands';
+    const painted=part==='Enamel'||part==='Wing'&&!model&&id!==0;
+    const stripe=part==='Coach stripe'||part==='Bands'||part==='Wing stripe';
     const shade=painted?build.paint:stripe?build.accent:0;
     if(shade||painted&&build.finish||part==='Day lights'&&build.lights){
       const mat=o.material=o.material.clone();owned.push(mat);
@@ -532,20 +599,24 @@ export function motor(index:number,color?:number,build:Build=color===undefined&&
     }
   });
   const gear=roadRunningGear(),wheels:T.Mesh[]=[];
-  gear.shadow.scale.set(.95,(spec.ends[1]-spec.ends[0])/4.625,1);root.add(gear.shadow);
+  const rearHub=model?root.getObjectByName(model.name+'_Rear_R')!.position:undefined;
+  const radius=rearHub?rearHub.y+.019:spec.r;
+  gear.shadow.scale.set(.95,(model?.length??(spec.ends[1]-spec.ends[0]))/4.625,1);root.add(gear.shadow);
   for(const s of [-1,1])for(const front of [-1,1]){
     const wheel=gear.wheel(s),z=front*fleet[id].axle;
-    const width=loft(spec.width,(z-spec.ends[0])/(spec.ends[1]-spec.ends[0]));
-    const rim=alloy(build.rim?rimStyles[build.rim-1]:index).clone();
-    if(build.metal||build.polish){
+    const hub=model?root.getObjectByName(model.name+(front<0?'_Front_R':'_Rear_R'))!.position:undefined;
+    const offset=hub?hub.x:loft(spec.width,(z-spec.ends[0])/(spec.ends[1]-spec.ends[0]))-.146;
+    const rim=alloy(build.rim?rimStyles[build.rim-1]:model?.rim??(index===patrolId?5:index)).clone();
+    if(model||build.metal||build.polish){
       const face=rim.getObjectByName('Rim face') as T.Mesh<T.BufferGeometry,T.MeshPhongMaterial>;
       const mat=face.material=face.material.clone();owned.push(mat);
+      if(model)mat.color.setHex(index===6?0xb3b8c1:index===7?0x343840:0x747e8b);
       if(build.metal)mat.color.set(palette[build.metal-1]);
       if(build.polish){mat.shininess=build.polish===1?150:6;mat.specular.setHex(build.polish===1?0xffffff:0x171717)}
     }
     rim.rotation.y=s<0?pi:0;wheel.add(rim);
-    wheel.scale.set(.79,spec.r/.392,spec.r/.392);
-    wheel.position.set(s*(width-.146),spec.r-.019,z);
+    wheel.scale.set(.79,radius/.392,radius/.392);
+    wheel.position.set(s*offset,radius-.019,hub?.z??z);
     wheel.rotation.order='YXZ';wheel.castShadow=true;
     root.add(wheel);wheels.push(wheel);
   }
@@ -556,7 +627,7 @@ export function motor(index:number,color?:number,build:Build=color===undefined&&
   }
   function drive(distance:number,steer:number,braking:boolean,flash=0){
     lights(braking,flash);
-    for(const w of wheels){w.rotation.x=-distance/spec.r;w.rotation.y=w.position.z<0?-steer:0}
+    for(const w of wheels){w.rotation.x=-distance/radius;w.rotation.y=w.position.z<0?-steer:0}
   }
   return {root,contact:gear.shadow,wheels,lights,drive,dispose(){root.removeFromParent();owned.forEach(m=>m.dispose())}};
 }

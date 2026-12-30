@@ -232,7 +232,7 @@ console.log('Held remaps, focus recovery and background calibration passed.');
   }
   driver.poll([device],false);assert.equal(driver.lookYaw,0);
   driver.poll([device]);driver.poll([]);assert.equal(driver.lookYaw,0);
-  driver.poll([{...device,id:'Rolling Start wheel'}]);assert.equal(driver.lookYaw,0);
+  driver.poll([{...device,id:'NEURAL NITRO wheel'}]);assert.equal(driver.lookYaw,0);
   console.log('Independent right stick, focus, disconnect and wheel passed');
 }
 {

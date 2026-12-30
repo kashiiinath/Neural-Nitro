@@ -1,3 +1,4 @@
+import { north } from '../central/terrain'
 import data from '../central/map.json'
 import {
   angle,
@@ -52,13 +53,14 @@ export function river(
   ctx: CanvasRenderingContext2D,
   X: (x: number) => number,
   Z: (z: number) => number,
-  scale: number,
+  _scale: number,
 ) {
   ctx.beginPath()
-  for (const [x, z] of data.channel) ctx.lineTo(X(x), Z(z))
-  ctx.strokeStyle = '#237998'
-  ctx.lineWidth = 38 * scale
-  ctx.stroke()
+  for (const [x, z] of data.channel) ctx.lineTo(X(x), Z(z + 19))
+  for (let x = 2500; x >= -500; x -= 10) ctx.lineTo(X(x), Z(north(x)))
+  ctx.closePath()
+  ctx.fillStyle = '#237998'
+  ctx.fill()
 }
 export class PatnaRoads {
   width = 2008
@@ -142,14 +144,35 @@ export class StreetMap extends PatnaRoads {
   road(p: Point) {
     return this.district.clearance(p.x, p.z)
   }
+  ground(p: Point) {
+    return this.district.ground(p.x, p.z)
+  }
   blocked(p: Point) {
-    return (
-      this.road(p) > -0.95 ||
-      p.x < 0 ||
-      p.z < 0 ||
-      p.x > this.width ||
-      p.z > this.depth
-    )
+    return !!this.district.contact(p.x, p.z)
+  }
+  // Sweep the nose, cabin and tail at each 120 Hz step. Preserve tangential travel.
+  move(p: Point, next: Point, yaw: number) {
+    const s = Math.sin(yaw),
+      c = Math.cos(yaw)
+    let loss = 0
+    for (let pass = 0; pass < 3; pass++) {
+      let changed = false
+      for (const k of [0, 1.22, -1.22]) {
+        const hit = this.district.contact(next.x + k * s, next.z - k * c)
+        if (!hit) continue
+        const dx = next.x - p.x,
+          dz = next.z - p.z
+        const inward = -(dx * hit.x + dz * hit.z)
+        if (inward <= 0) continue
+        loss = Math.max(loss, inward / Math.max(0.00001, Math.hypot(dx, dz)))
+        next.x += hit.x * inward
+        next.z += hit.z * inward
+        changed = true
+      }
+      if (!changed) break
+    }
+    Object.assign(p, next)
+    return loss
   }
 }
 type Car = Point & {

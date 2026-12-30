@@ -1,19 +1,20 @@
-import {writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
 const {chromium}=require(require.resolve('playwright-core',{paths:['.','../../.tools']}));
+mkdirSync('../screenshots',{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  const errors=[]; page.on('pageerror',e=>{console.error(e);errors.push(String(e))});page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));errors.push(m.text())}});
  await page.route('**/src/main.ts*',async route=>{
    const response=await route.fetch();
-   const body=(await response.text()).replace('new RollingStartGame()', 'window.game=new RollingStartGame()')
+   const body=(await response.text()).replace('new NeuralNitroGame()', 'window.game=new NeuralNitroGame()')
      .replace('requestAnimationFrame(this.loop);','if(window.game)return;requestAnimationFrame(this.loop);');
    await route.fulfill({response,body});
  });
- await page.goto('http://localhost:5173/');
+ await page.goto('http://127.0.0.1:5173/');
  await page.waitForFunction(()=>window.game!==undefined,null,{timeout:90000});
 
  await page.evaluate(()=>{game.front.mode=0;game.front.show('mode');game.front.game.resetCourse();game.front.show('course')});

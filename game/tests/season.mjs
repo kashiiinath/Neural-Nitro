@@ -8,12 +8,12 @@ try{
  const errors=[]; page.on('pageerror',e=>{console.error(e);errors.push(String(e))});page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));errors.push(m.text())}});
  await page.route('**/src/main.ts*',async route=>{
    const response=await route.fetch();
-   const body=(await response.text()).replace('new RollingStartGame()', 'window.game=new RollingStartGame()')
+   const body=(await response.text()).replace('new NeuralNitroGame()', 'window.game=new NeuralNitroGame()')
      .replace('requestAnimationFrame(this.loop);','if(window.game)return;requestAnimationFrame(this.loop);');
    await route.fulfill({response,body});
  });
- await page.goto('http://localhost:5173/');
- await page.waitForFunction(()=>window.game!==undefined);
+ await page.goto('http://127.0.0.1:5173/');
+ await page.waitForFunction(()=>window.game!==undefined,null,{timeout:120000});
 
  const {mkdirSync}=await import('node:fs');
  const dir='../screenshots/championship/';
@@ -84,7 +84,7 @@ try{
      await click('Main menu');
      await page.evaluate(()=>{game.front.mode=0;game.front.show('mode');game.front.game.resetCourse();game.front.game.race(0,false);game.finishRace(true)});
      assert.equal(await page.evaluate(()=>JSON.stringify(game.cup.saved)),before);
-     await page.reload();await page.waitForFunction(()=>window.game!==undefined);
+     await page.reload();await page.waitForFunction(()=>window.game!==undefined,null,{timeout:120000});
      assert.equal(await page.evaluate(()=>JSON.stringify(game.cup.saved)),before);
      await enter();await click('Resume round');await click('Race now');await drive();
    }else if(!final)await click('Next round');

@@ -20,8 +20,8 @@ export function arcadeChoice(){
   try{if(localStorage.getItem('nn.arcade')!==null)return roadChoice()}catch{}
   return heroId;
 }
-export const roadChoice=()=>remembered('arcade',[0,1,2,3,4,5])-1;
-export const cameraState=()=>({angle:1.02,zoom:1,elevation:.16,orbit:false,section:0,revision:0});
+export const roadChoice=()=>remembered('arcade',garageIds.map(i=>i+1))-1;
+export const cameraState=()=>({angle:.78,zoom:1,elevation:.16,orbit:false,section:0,revision:0});
 export type CameraState=ReturnType<typeof cameraState>;
 
 // The stock car uses its existing suspension, livery and lamp controls on the street.
@@ -30,7 +30,7 @@ export function streetCar(id:number){
   if(id>=0)return motor(id);
   const car=streetStock??=createStockCarMesh(PLAYER_LIVERY);
   car.setLivery(selectedPaint());car.root.name=stock.name;
-  return {root:car.root,drive(distance:number,steer:number,braking:boolean){
+  return {root:car.root,wheels:car.wheels,drive(distance:number,steer:number,braking:boolean){
     car.setWheelTravel(distance,0,0);
     car.frontWheels.forEach(w=>w.rotation.y=-steer);
     car.brakeLights.color.setHex(braking?0xff2222:0x881111);
@@ -42,7 +42,7 @@ export class Studio{
   private camera=new T.PerspectiveCamera(32,1,.1,65);
   private model?:ReturnType<typeof motor>;
   private stock?:ReturnType<typeof createStockCarMesh>;
-  private angle=1.02;
+  private angle=.78;
   private zoom=1;
   private elevation=.16;
   private last=-2;
@@ -69,7 +69,7 @@ export class Studio{
         strip.position.set(x*(5+i*.76),2.6,8);scene.add(strip);
       }
     }
-    const rail=new T.Mesh(new T.BoxGeometry(40,.035,.04),new T.MeshBasicMaterial({color:0x989fb0}));
+    const rail=new T.Mesh(new T.BoxGeometry(40,.035,.04),new T.MeshBasicMaterial({color:0x444658}));
     rail.position.set(0,.09,7.6);scene.add(rail);
     const rim=new T.DirectionalLight(0xffdfc7,1.35);rim.position.set(-1,3,5);scene.add(rim);
   }
@@ -110,7 +110,7 @@ export class Studio{
         const item=temp?.root??this.stock!.root;
         this.scene.add(item);item.visible=true;item.rotation.y=1.2;
         const span=Math.min(h,w/2);
-        cam.position.set(0,1.23,-5.85*h/span);cam.lookAt(0,.7,0);
+        cam.position.set(0,1.23,-(id===6?6.85:5.85)*h/span);cam.lookAt(0,.7,0);
         cam.clearViewOffset();cam.updateProjectionMatrix();renderer.render(this.scene,cam);
         const c=photo=document.createElement('canvas');c.width=320;c.height=144;
         const scale=canvas.width/w;
@@ -127,7 +127,7 @@ export class Studio{
     this.zoom+=(v.zoom-this.zoom)*smooth;this.elevation+=(v.elevation-this.elevation)*smooth;
     this.transition*=Math.exp(-6*dt);
     root.rotation.y=this.angle-.16*this.transition;
-    const distance=Math.max(6.35,(portrait?10.6:v.section===2?11.3:v.section===1?16.9:15.7)/cam.aspect)*(1+.12*this.transition)/this.zoom;
+    const distance=Math.max(6.35,(portrait?10.6:v.section===2?11.3:v.section===1?16.9:15.7)/cam.aspect)*(choice===6?1.14:1)*(1+.12*this.transition)/this.zoom;
     fog.near=distance+3;fog.far=distance+19;
     cam.position.set(0,.69+Math.sin(this.elevation)*distance,-Math.cos(this.elevation)*distance);
     cam.lookAt(0,.69,0);

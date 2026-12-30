@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 // Package notices with the game, including when index.html is opened offline.
 function softwareNotices() {
   const game = readFileSync('LICENSE', 'utf8');
-  const scope = 'The Rolling Start MIT licence covers original code owned by Tak-John Cheung. Music, artwork, sound effects, voice recordings, branding and third-party code have separate terms.';
+  const scope = 'The MIT licence covers original code owned by Tak-John Cheung. Music, artwork, sound effects, voice recordings, branding and third-party code have separate terms.';
   const three = readFileSync('node_modules/three/LICENSE', 'utf8');
   const vite = readFileSync('node_modules/vite/LICENSE.md', 'utf8')
     .split(/^# Licenses of bundled dependencies/m)[0].replace(/^[\s\S]*?^MIT License$/m, 'MIT License').trim();
-  const notices = [['Rolling Start · Original code', game], ['Three.js', three], ['Vite module preload polyfill', vite]];
+  const notices = [['Original game code', game], ['Three.js', three], ['Vite module preload polyfill', vite]];
   return `<small>Licensing</small><p class="software-notice">${scope}</p>` + notices.map(([title, licence]) => {
     if (!licence.includes('Copyright') || !licence.includes('SOFTWARE.'))
       throw new Error('Check the bundled licence for ' + title);
@@ -51,6 +51,21 @@ export default defineConfig(({ mode }) => ({
     host: '127.0.0.1',
   },
   build: {
+    copyPublicDir: mode !== 'offline',
+    rollupOptions: {
+      output: {
+        assetFileNames(asset) {
+          const source = asset.originalFileNames[0] ?? asset.names[0] ?? '';
+          const folder = mode === 'lan' || asset.names.some(name => name.endsWith('.css')) ? '' :
+            /coachwork/.test(source) ? 'vehicles/' :
+            /venues/.test(source) ? 'tracks/' :
+            /central\//.test(source) ? 'environments/' :
+            /(?:gatehouse|finish_line)\.mp3$/.test(source) ? 'effects/' :
+            /\.mp3$/.test(source) ? 'audio/' : 'ui/';
+          return 'assets/' + folder + '[name]-[hash][extname]';
+        }
+      }
+    },
     assetsInlineLimit: mode === 'offline' ? 100_000_000 : 4096,
   },
 }));

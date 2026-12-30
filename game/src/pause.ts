@@ -191,7 +191,7 @@ export class PitMenu {
       this.sampleChannel=channel;
       if(channel==='effects')this.audio.menuChime('shift');
       if(channel==='engine')this.audio.previewEngine();
-      if(channel==='voice')void this.audio.menuVoice('title');
+      if(channel==='voice')void this.audio.menuVoice('arcade');
     },channel==='effects'?250:380);
   }
   private hudHidden=false;

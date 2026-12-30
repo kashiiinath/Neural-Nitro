@@ -1,9 +1,10 @@
+import {StreetSmoke} from './raceEffects';
 import * as T from 'three';
 import {Network,Streets,angle,clamp,delta,dist,type Point} from './network';
 import {City} from './city';
 import {streetCar,vehicle} from './garage';
 import {TOP_KPH} from './physics';
-import {motor} from './motorpool';
+import {motor,patrolId} from './motorpool';
 import type {PlayerCarPhysics,InputState,TransmissionMode} from './physics';
 import type {SpeedwayTrack} from './track';
 import type {ArcadeAudio} from './audio';
@@ -23,6 +24,7 @@ export class RoadSession{
   readonly city:City;
   readonly traffic:Streets;
   readonly pos:Point;
+  private readonly tyreSmoke:StreetSmoke;
   readonly visual:ReturnType<typeof streetCar>;
   readonly vehicles:ReturnType<typeof motor>[];
   readonly camera=new T.PerspectiveCamera(62,1,.09,1550);
@@ -70,10 +72,11 @@ export class RoadSession{
     player.lap=player.totalLaps=0;
     this.visual=streetCar(choice);
     this.city.scene.add(this.visual.root);
+    this.tyreSmoke=new StreetSmoke(this.city.scene,this.visual.wheels,(_,z)=>m.height(z)+.01);
     // Recycle a small set of detailed traffic meshes, independent of the
     // simulation population. Patrol units always have a dedicated model.
     this.vehicles=Array.from({length:police?6:18},(_,i)=>{
-      const car=police?motor(5):motor([2,4,3][i%3],this.colors[i%6]);
+      const car=police?motor(patrolId):motor([1,4,3][i%3],this.colors[i%6]);
       this.city.scene.add(car.root);
 
       return car;
@@ -172,7 +175,7 @@ export class RoadSession{
   }
   tick(dt:number,input:InputState){
     const p=this.player,m=this.map,q=this.pos,spec=vehicle(this.choice),a=this.traffic;
-    if(a.done)return;
+    if(a.done)return this.tyreSmoke.fade(dt);
     const speed=p.speed;
     p.lateral=0;
     if(!p.spinning)p.heading=0;
@@ -216,6 +219,7 @@ export class RoadSession{
       this.notice.textContent=a.state==='Pursuit'?'Detected / Lose sight of patrols':a.state==='Search'?'Stay out of sight for 12 seconds':'';
       this.noticeTime=2.8;
     }
+    this.tyreSmoke.update(dt,p,q,this.heading,m.isTunnel(q)?1:0);
     this.noticeTime-=dt;
     this.timer-=dt;
   }
@@ -293,6 +297,7 @@ export class RoadSession{
   lastBrake=0;
   exit=()=>{};
   dispose(){
+    this.tyreSmoke.dispose();
     this.audio.pursuit();this.hud.remove();
     for(const car of [this.visual,...this.vehicles])car.dispose();
     this.sky?.removeFromParent();

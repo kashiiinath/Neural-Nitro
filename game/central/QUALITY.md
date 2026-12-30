@@ -1,6 +1,6 @@
 ﻿# Central Patna | Visual audit and browser verification
 
-[Launch district](http://localhost:5173/central/) · [Open comparison](../../screenshots/quality/compare.html)
+[Launch district](http://127.0.0.1:5173/central/) · [Landmark sources](../../docs/landmarks.md)
 
 Scope is the independent development page only. This is a visual upgrade of the existing slice. It does not certify photorealism, entrance access or surveyed geography. The original Open World, Police Chase, Arcade, Championship, vehicle model and driving equations were retained. The Central Patna map matches its pre-change SHA-256 digest. A local copy of the original entry, drive script and map is in the workspace under .tools/patna-safe.
 

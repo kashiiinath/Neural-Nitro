@@ -12,8 +12,8 @@ const gas = main.match(/private get gas\(\).*$/m)[0];
 const layout = {gas:'ArrowUp',up:[],down:[]};
 const events = {};
 const game = {keys:new Set(),world:{},ending:{},scores:{resetControls(){}},controls:{},pause:{},
-  touch:{},pad:{gas:0},pauseRace(){},front:{input(x,y,confirm){if(confirm)game.phase='countdown'}}};
-new Function('window','layout','stopScroll','document',compile(listeners)).call(game,
+  touch:{},pad:{gas:0},pauseRace(){},front:{patna:{open:false},input(x,y,confirm){if(confirm)game.phase='countdown'}}};
+new Function('window','layout','stopScroll','document',compile('class PatnaSession {}\n'+listeners)).call(game,
   {addEventListener(name,fn){events[name]=fn}},layout,()=>{},{fullscreenEnabled:true});
 const readGas = new Function('layout',compile('class Controls { '+gas+' }')+
   ';return Object.getOwnPropertyDescriptor(Controls.prototype,"gas").get')(layout);

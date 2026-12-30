@@ -1,4 +1,5 @@
-﻿import * as T from 'three'
+import { stone } from '../src/patnaMaterials'
+import * as T from 'three'
 import { Water } from 'three/examples/jsm/objects/Water.js'
 
 export function channel(scene, rows, env, q) {
@@ -27,7 +28,7 @@ export function channel(scene, rows, env, q) {
   normals.magFilter = T.LinearFilter
   normals.needsUpdate = true
   const count = rows.length - 1,
-    bands = q >= 2 ? 16 : 6
+    bands = q >= 2 ? 40 : 12
   const geo = new T.PlaneGeometry(1, 1, count, bands)
   for (let j = 0; j <= bands; j++)
     for (let i = 0; i <= count; i++) {
@@ -53,7 +54,10 @@ export function channel(scene, rows, env, q) {
   river.rotation.x = -Math.PI / 2
   river.position.y = -2
   const m = river.material
+  river.name = 'Ganga'
   m.uniforms.size.value = 5
+  m.uniforms.grain = { value: stone() }
+  m.uniforms.daylight = { value: 1 }
   m.vertexShader =
     'varying float depthFactor;\n' +
     m.vertexShader
@@ -73,23 +77,41 @@ export function channel(scene, rows, env, q) {
         'modelViewMatrix * vec4( wave, 1.0 )',
       )
   m.fragmentShader =
-    'varying float depthFactor;\n' +
-    m.fragmentShader.replace('float rf0 = 0.3;', 'float rf0 = 0.035;').replace(
-      'vec3 outgoingLight = albedo;',
-      `
+    'varying float depthFactor; uniform sampler2D grain; uniform float daylight;\n' +
+    m.fragmentShader
+      .replace(
+        'vec3 reflectionSample =',
+        `
+      // Marine Drive's two scrolling grain samples and ripple distortion.
+      vec2 p=worldPosition.xz;
+      vec2 n=texture2D(grain,p*vec2(.003,.009)+time*vec2(.003,.012)).rg-.5;
+      n+=.62*(texture2D(grain,p.yx*vec2(.026,.006)-time*.009).rg-.5);
+      float ripple=sin(p.y*1.6+n.x*6.+time*1.5)*.003;
+      distortion+=vec2(.018*n.x,.09*n.y+ripple);
+      vec3 reflectionSample =`,
+      )
+      .replace('float rf0 = 0.3;', 'float rf0 = 0.035;')
+      .replace(
+        'vec3 outgoingLight = albedo;',
+        `
    vec3 sediment=mix(vec3(.26,.201,.108),waterColor,depthFactor);
-   vec3 outgoingLight=mix(sediment*(.68+.18*noise.y),reflectionSample,reflectance)+specularLight*.33;`,
-    )
+   vec3 base=mix(vec3(.006,.016,.035),sediment*(.75+n.y),daylight);
+   vec3 outgoingLight=mix(base,reflectionSample,.18+.79*reflectance)+specularLight*.33;`,
+      )
   const renderMirror = river.onBeforeRender
   let rotation = new T.Quaternion(),
     prior = new T.Vector3(Infinity, 0, 0)
+  let last = -1
   river.onBeforeRender = function (r, world, camera) {
     if (q === 0 || camera.position.y > 200 || camera.position.z > 825) return
     if (
-      prior.distanceToSquared(camera.position) < [0, 1, 0.1, 0.001][q] &&
-      rotation.angleTo(camera.quaternion) < 0.003
+      m.uniforms.time.value >= last &&
+      m.uniforms.time.value - last < [0, 0.12, 0.055, 0.03][q] &&
+      prior.distanceToSquared(camera.position) < [0, 9, 4, 1][q] &&
+      rotation.angleTo(camera.quaternion) < 0.018
     )
       return
+    last = m.uniforms.time.value
     rotation.copy(camera.quaternion)
     prior.copy(camera.position)
     renderMirror.call(this, r, world, camera)
@@ -107,6 +129,10 @@ export function channel(scene, rows, env, q) {
   fallback.position.y = -2
   scene.add(river, fallback)
   return (t, z, aerial) => {
+    const daylight = Math.min(1, scene.backgroundIntensity * 1.2)
+    m.uniforms.daylight.value = daylight
+    m.uniforms.sunColor.value.setHex(0xffe3bd).multiplyScalar(daylight)
+    if (q === 0 || aerial || z >= 805) normals.offset.set(0.012 * t, 0.008 * t)
     m.uniforms.time.value = t
     river.visible = q !== 0 && !aerial && z < 805
     fallback.visible = !river.visible

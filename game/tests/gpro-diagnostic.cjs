@@ -42,7 +42,7 @@ const wheel=productId=>({vendorId:0x046d,productId,productName:'Logitech PRO Rac
   }
   assert(!draft&&!copy);
   fields.github.onclick();
-  assert.equal(draft.origin+draft.pathname,'https://github.com/takJohn/rolling-start/issues/new');
+  assert.equal(draft.origin+draft.pathname,'https://github.com/kashiiinath/Neural-Nitro/issues/new');
   assert.equal(draft.searchParams.get('body'),fields.summary.textContent);
   assert(!draft.href.includes('private')&&!draft.href.includes('collections'));
   await fields.copy.onclick();assert.equal(copy,fields.raw.textContent);

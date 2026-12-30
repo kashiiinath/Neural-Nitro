@@ -82,5 +82,5 @@ export function mapped(p:Gamepad,c:Profile){
     const value=i===7?gas:i===6?brake:p.buttons[c.buttons[slots.indexOf(i)]]?.value??0;
     return {value,pressed:value>.5,touched:value>0};
   });
-  return {id:'Rolling Start wheel',index:p.index,connected:true,mapping:'standard',timestamp:p.timestamp,axes:[steer,0],buttons} as unknown as Gamepad;
+  return {id:'NEURAL NITRO wheel',index:p.index,connected:true,mapping:'standard',timestamp:p.timestamp,axes:[steer,0],buttons} as unknown as Gamepad;
 }

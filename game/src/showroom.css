@@ -22,7 +22,7 @@ body #front[data-page=garage]>:not(#bay){display:none!important}
 #bay .collection{position:absolute;inset:auto 3.5% 11%;display:grid;gap:.7vh}
 #bay .filters,#bay .rack,#bay .poses{display:flex;gap:.55em;overflow:auto;scrollbar-width:thin}
 #bay .filters button{font-size:.92em}
-#bay .rack button{position:relative;flex:0 0 calc((100% - 2.75em)/6);min-width:105px;background:#151822;border:1px solid #ffffff25;padding:0 0 .62em;overflow:hidden}
+#bay .rack button{position:relative;flex:0 0 calc((100% - 4.4em)/9);min-width:105px;background:#151822;border:1px solid #ffffff25;padding:0 0 .62em;overflow:hidden}
 #bay .rack button[aria-pressed=true]{border-color:var(--fire);background:#49251f;box-shadow:inset 0 -2px var(--fire)}
 #bay canvas{position:static!important;display:block;width:100%!important;height:11vh!important;object-fit:contain;margin-bottom:.42em;pointer-events:none}
 #bay .bar{inset:auto 3.5% 0;height:10%;border:0}

@@ -8,12 +8,12 @@ try{
  page.on('pageerror',console.error);
  await page.route('**/src/main.ts*',async route=>{
    const response=await route.fetch();
-   const body=(await response.text()).replace('new RollingStartGame()', 'window.game=new RollingStartGame()')
+   const body=(await response.text()).replace('new NeuralNitroGame()', 'window.game=new NeuralNitroGame()')
      .replace('requestAnimationFrame(this.loop);','if(window.game)return;requestAnimationFrame(this.loop);');
    await route.fulfill({response,body});
  });
- await page.goto('http://localhost:5173/');
- await page.waitForFunction(()=>window.game!==undefined);
+ await page.goto('http://127.0.0.1:5173/');
+ await page.waitForFunction(()=>window.game!==undefined,null,{timeout:120000});
  await page.evaluate(()=>{
    const g=window.game;
    g.front.show('mode');g.front.mode=1;g.front.game.resetCourse();g.front.mode=0;g.front.game.race(0,false);

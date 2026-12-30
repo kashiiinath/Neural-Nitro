@@ -1,3 +1,4 @@
+import { grade, north, obstacles } from './terrain'
 import { alluvium } from './hero/background'
 import { buildHero, loadHero } from './hero/area'
 import * as T from 'three'
@@ -28,7 +29,40 @@ export async function createDistrict(r, q = selectTier(r)) {
     batches = new Map()
   const mat = new T.MeshStandardMaterial({ roughness: 0.83 }),
     silver = new T.MeshStandardMaterial({ metalness: 0.7, roughness: 0.29 })
+  const solids = obstacles()
+  const lamps = new T.MeshStandardMaterial({
+    emissive: 0xffffff,
+    emissiveIntensity: 0,
+  })
+  // Preserve each lamp and rail's instance colour in the night pass.
+  lamps.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb;',
+    )
+  }
+  let roadway = false
   function add(c, x, y, z, w, h, d, a = 0, g = cube, m = mat, rot = null) {
+    if (
+      g.type === 'BufferGeometry' &&
+      (y === 0 || y === 0.12) &&
+      h > 0.3 &&
+      w < 4 &&
+      d < 4
+    )
+      solids.box(x, z, 0.42, 0.42, 0, true)
+    if (
+      !rot &&
+      (g === cube || g === round) &&
+      y - h / 2 < 1.25 &&
+      y + h / 2 > 0.44 &&
+      h > 0.04 &&
+      y >= 0 &&
+      w < 500 &&
+      d < 500
+    )
+      solids.box(x, z, w, d, a, g === round)
+    if (roadway) y += grade(z)
     if (m === mat && w > 1 && h > 1 && d > 1) m = env.stone
     const id = [g.id, m.id, Math.floor(x / 300), Math.floor(z / 300)].join('/')
     if (!batches.has(id)) batches.set(id, { g, m, items: [] })
@@ -37,6 +71,12 @@ export async function createDistrict(r, q = selectTier(r)) {
     if (rot) dummy.quaternion.copy(rot)
     dummy.scale.set(w, h, d)
     dummy.updateMatrix()
+    // Shear the deck and paint along the ramp, keeping posts vertical.
+    if (roadway && z > 595 && z < 680 && h <= 1.2) {
+      const e = dummy.matrix.elements
+      e[1] -= (e[2] * 6) / 85
+      e[9] -= (e[10] * 6) / 85
+    }
     batches.get(id).items.push([dummy.matrix.clone(), c])
   }
   function line(c, x, z, X, Z, y, h, w, m = mat) {
@@ -67,6 +107,7 @@ export async function createDistrict(r, q = selectTier(r)) {
   for (let i = 0; i < 65536 + 4900 * 6; i++) rand()
   const plant = grove(add, texture, q)
   function tree(x, z, s = 1) {
+    if (z > north(x) - 10 && z < 630) return
     if (!(x > 350 && x < 523 && z > 775 && z < 854)) plant(x, z, s)
     for (let i = 0; i < 6; i++) rand()
   }
@@ -77,8 +118,18 @@ export async function createDistrict(r, q = selectTier(r)) {
   function each(a, f) {
     for (let i = 1; i < a.length; i++) f(...a[i - 1], ...a[i])
   }
-  for (let [id, type, points] of map.roads)
+  function splitGrades(points) {
+    const out = [points[0]]
     each(points, (x, z, X, Z) => {
+      for (const level of z < Z ? [595, 680] : [680, 595])
+        if ((level - z) * (level - Z) < 0)
+          out.push([x + ((X - x) * (level - z)) / (Z - z), level])
+      out.push([X, Z])
+    })
+    return out
+  }
+  for (let [id, type, points] of map.roads)
+    each(splitGrades(points), (x, z, X, Z) => {
       const len = hypot(X - x, Z - z)
       if (len < 0.05) return
       const w =
@@ -210,6 +261,8 @@ export async function createDistrict(r, q = selectTier(r)) {
     return { name, mesh }
   })
   function moduleAt(name, x, y, z, w, h, d, a) {
+    if (name === 'cart') solids.box(x, z, 1.7, 1, a)
+    if (name === 'power') solids.box(x, z, 0.35, 0.35, a)
     const k = key(x, z)
     if (!detailCells.has(k)) detailCells.set(k, [])
     dummy.position.set(x, y, z)
@@ -469,6 +522,7 @@ export async function createDistrict(r, q = selectTier(r)) {
   }
   for (let s of seg) {
     let { x, z, X, Z, u, v, w, len, type } = s
+    roadway = true
     streetDetail(s)
     line(0xb9ada0, x, z, X, Z, -0.05, 0.2, w + 3.4, env.walk)
     line(0xeeeeee, x, z, X, Z, 0.02, 0.12, w, env.road)
@@ -486,6 +540,7 @@ export async function createDistrict(r, q = selectTier(r)) {
           0.01,
           0.13,
         )
+    roadway = false
     for (let side of [-1, 1]) {
       let dx = v * side,
         dz = -u * side
@@ -498,6 +553,7 @@ export async function createDistrict(r, q = selectTier(r)) {
           tz = pz + dz * (w / 2 + 1.4)
         if (
           rand() < 0.52 &&
+          tz > 689 &&
           clearance(tx, tz) > 1 &&
           !(tz < 680 && tx > 760 && tx < 1100) &&
           !(tz > 940 && tz < 990 && tx > 974 && tx < 1040)
@@ -550,6 +606,12 @@ export async function createDistrict(r, q = selectTier(r)) {
       x = 449 + 56 * sin(a),
       z = 854 + 45 * cos(a)
     if (clearance(x, z) > 4 && z > 830) for (let j = 0; j < 6; j++) rand()
+  }
+  solids.box(449, 854, 39, 39, 0, true)
+  solids.box(1020, 1185, 13, 13)
+  for (const sign of [-1, 1]) {
+    const a = -0.303
+    solids.box(1013 + sign * 9.8 * cos(a), 964 - sign * 9.8 * sin(a), 8, 1.4, a)
   }
   const animateHero = await buildHero({
     assets,
@@ -639,7 +701,7 @@ export async function createDistrict(r, q = selectTier(r)) {
     if (clearance(x, z) > 5) tree(x, z)
   }
   // Soft alluvial banks and a variable-width channel
-  const water = new T.MeshStandardMaterial({ color: 0x51655f, roughness: 0.31 })
+
   function ribbon(rows, m, c) {
     let pos = [],
       uv = [],
@@ -671,24 +733,19 @@ export async function createDistrict(r, q = selectTier(r)) {
       [A, B] = map.channel[i]
     let z = b + ((B - b) * (x - a)) / (A - a),
       d = 18 + sin(x * 0.027) * 3 + rand() * 2
-    rows.push([x, z - d, -2, z + d, -2])
-    if (x % 10 === 0 && clearance(x, z + d + 12) > 5 && z + d + 12 < 640)
-      tree(x, z + d + 12, 0.6 + rand() * 0.6)
-    if (x % 15 === 0) tree(x, 275 + rand() * 30, 1.6)
+    rows.push([x, north(x), -2, z + d, -2])
+    const shore = z + d + 13
+    if (x % 10 === 0 && clearance(x, shore) > 5 && !(x > 670 && x < 1130)) {
+      const scale = 0.6 + rand() * 0.65
+      plant(x, shore, scale)
+    }
+    if (x % 15 === 0) tree(x, north(x) - 18 - rand() * 30, 1.6)
   }
   alluvium(rows, ribbon, env, add, leaf, clearance)
   const updateWater = channel(scene, rows, env, q)
   add(0x808258, 1000, -6, 600, 10000, 1, 10000)
   for (let i = 0; i < 180; i++)
-    tree(rand() * 2400 - 200, rand() * 210, 1 + rand())
-  for (let j = 0; j < 140; j++) {
-    let x = 740 + rand() * 610,
-      z = 550 + rand() * 10
-    if (clearance(x, z) > 2) {
-      rand()
-      if (j % 4 === 0) plant(x, z, 0.32 + (j % 3) * 0.08)
-    }
-  }
+    tree(rand() * 2400 - 200, rand() * 150, 1 + rand())
   for (let j = 0; j < 8; j++) {
     let x = 775 + j * 30,
       z = 599 - j * 0.9
@@ -738,36 +795,73 @@ export async function createDistrict(r, q = selectTier(r)) {
     env.grass,
     0xfdfdfd,
   )
-  ribbon(
-    [
-      [-500, -2100, -1, -1317, -1],
-      [890, -1900, -1, -1022, -1],
-      [1512, -1300, -1, -242, -1],
-      [2400, -800, -1, -198, -1],
-    ],
-    water,
-  )
-  for (let s of seg)
-    if (s.type === 'motorway' || s.id === 1206596728 || s.id === 1206596729) {
-      line(0x77746e, s.x, s.z, s.X, s.Z, -0.46, 1, s.w)
-      for (let t = 0; t < s.len; t += 24)
-        add(0xa29886, s.x + t * s.u, -2, s.z + t * s.v, 2, 4, 2)
+  // Carry the existing JP Ganga Path carriageways and their links over the channel.
+  for (const { x, z, X, Z, len, w, u, v } of seg) {
+    if (Math.min(z, Z) >= 680) continue
+    roadway = true
+    line(0x847e76, x, z, X, Z, -0.46, 1, w + 3.3, env.stone)
+    roadway = false
+    for (let t = 10; t < len; t += 26) {
+      const px = x + t * u,
+        pz = z + t * v,
+        h = grade(pz) + 4.8
+      add(0xafa89a, px, h / 2 - 5.8, pz, 2.1, h, 2.1, 0, round, env.stone)
     }
-  // Galvanised roadside rails, broken at ramp junctions
-  for (const { x, z, X, Z, type, len, w, u, v } of seg) {
-    if (type !== 'motorway' || len < 12) continue
-    const d = (u > 0 ? -1 : 1) * (w / 2 + 0.52)
-    if (clearance(x + (len * u) / 2 + v * d, z + (len * v) / 2 - u * d) < 0.23)
-      continue
-    for (let t = 1; t < len - 2; t += 3) {
-      const p = x + t * u + d * v,
-        b = z + t * v - d * u
-      if (clearance(p, b) < 0.2 || clearance(p + u * 3, b + v * 3) < 0.2)
-        continue
-      add(0x7c7f79, p, 0.46, b, 0.135, 0.92, 0.135, 0, cube, metal)
-      for (let y of [0.51, 0.71])
-        line(0x969b93, p, b, p + 3 * u, b + 3 * v, y, 0.186, 0.105, metal)
+    roadway = true
+    for (const side of [-1, 1]) {
+      const offset = side * (w / 2 + 0.8)
+      for (let t = 0; t < len; t += 3) {
+        const step = Math.min(3, len - t)
+        const px = x + t * u + offset * v,
+          pz = z + t * v - offset * u
+        const ex = px + step * u,
+          ez = pz + step * v
+        if (
+          Math.min(
+            clearance(px, pz),
+            clearance(ex, ez),
+            clearance((px + ex) / 2, (pz + ez) / 2),
+          ) < 0.35
+        )
+          continue
+        add(0x888885, px, 0.55, pz, 0.14, 1.1, 0.14, 0, cube, metal)
+        for (const y of [0.48, 0.97])
+          line(0xb8b9bc, px, pz, ex, ez, y, 0.15, 0.12, metal)
+        if (
+          side === 1 &&
+          Math.floor((x * u + z * v + t) / 30) !==
+            Math.floor((x * u + z * v + t + step) / 30)
+        ) {
+          add(0x626a76, px, 4, pz, 0.17, 8, 0.17, 0, round, metal)
+          line(0x747982, px, pz, px - v * 2, pz + u * 2, 8, 0.13, 0.16, metal)
+          add(
+            0xffefbc,
+            px - v * 2,
+            7.9,
+            pz + u * 2,
+            0.78,
+            0.16,
+            1.2,
+            atan2(u, v),
+            cube,
+            lamps,
+          )
+        }
+        if (side === 1)
+          line(
+            [0xff8a2c, 0xfff7e4, 0x24ed99][Math.abs(Math.floor(px / 48)) % 3],
+            px,
+            pz,
+            ex,
+            ez,
+            0.78,
+            0.085,
+            0.14,
+            lamps,
+          )
+      }
     }
+    roadway = false
   }
   for (let i = 0; i < 50; i++) {
     let x = 750 + i * 11,
@@ -789,30 +883,126 @@ export async function createDistrict(r, q = selectTier(r)) {
         lots.some(([u, v]) => hypot(x - u, z - v) < 21)
       )
         continue
-      let h = 8 + rand() * 16
+      const h = 8 + rand() * 16
       const local = x >= 330 && x <= 1080 && z < 1030
       const w = local ? 15 + 7 * Math.abs(Math.sin(x * 0.16 + z)) : 22
       const d = local ? 13 + 9 * Math.abs(Math.cos(z * 0.21 - x)) : 21
       const yaw = local ? -0.12 + 0.19 * Math.sin(x - z * 0.16) : 0
-      add(
-        pick([0xb49377, 0xe9dabc, 0xdbc098, 0xc89578]),
-        x,
-        h / 2,
-        z,
-        w,
-        h,
-        d,
-        yaw,
-        cube,
-        env.plaster,
-      )
-      for (let y = 4; y < h; y += 3.4) {
-        add(0x616263, x, y, z, w + 0.2, 1.1, d + 0.2, yaw)
-        add(0xf3dac1, x, y + 0.9, z, w + 1, 0.25, d + 1, yaw)
+      // Derive details from the lot so the district's random sequence stays stable.
+      const wall = pick([0xb49377, 0xe9dabc, 0xdbc098, 0xc89578])
+      const seed = Math.floor(Math.abs(sin(x * 12.9898 + z * 78.233)) * 65536)
+      const style = seed % 4
+      const trim = [0xede0c7, wall, 0xb57256, 0xe2d6b9][style]
+      const pane = [0x39464a, 0x485658, 0x403b38, 0x344749][style]
+      const part = (c, u, y, v, width, height, depth, g = cube, m = mat) =>
+        add(
+          c,
+          x + u * cos(yaw) + v * sin(yaw),
+          y,
+          z - u * sin(yaw) + v * cos(yaw),
+          width,
+          height,
+          depth,
+          yaw,
+          g,
+          m,
+        )
+      part(wall, 0, h / 2, 0, w, h, d, cube, env.plaster)
+      const floors = Math.round((h - 2) / 3.3)
+      const pitch = (h - 2) / floors
+      for (let level = 0; level < floors; level++) {
+        const y = 2 + (level + 0.5) * pitch
+        part(pane, 0, y, 0, w + 0.2, style === 3 ? 1.7 : 1.25, d + 0.2)
+        if (style === 0 || (style === 1 && level % 2 === 0))
+          part(0xf3dac1, 0, y + 0.9, 0, w + 1, 0.2, d + 1)
       }
-      add(0x585049, x + 4, h + 1, z, 2, 2, 2, 0, round)
-      add(0xcdbf9d, x - 4, h + 1.5, z + 4, 6, 3, 5, 0, cube, env.plaster)
+      // A single box interrupts the glazing on two opposite faces.
+      const bays = [3, 2, 4, 1][style]
+      for (let i = 0; i <= bays; i++) {
+        const offset = i / bays - 0.5
+        const thickness = style === 1 && i === 1 ? 3.6 : 1.25
+        part(trim, offset * (w - 1.25), h / 2, 0, thickness, h, d + 0.46)
+        part(trim, 0, h / 2, offset * (d - 1.25), w + 0.46, h, thickness)
+      }
+      part(trim, 0, h, 0, w + 0.84, 0.42, d + 0.84)
+      const side = seed & 4 ? 1 : -1
+      const rear = seed & 8 ? 1 : -1
+      if (style !== 3)
+        part(0x585049, side * 4, h + 1.2, -rear * 3, 2, 2, 2, round)
+      if (style !== 0) {
+        const width = style === 3 ? w * 0.64 : 5
+        const u = -side * (w - width) * 0.35
+        part(wall, u, h + 1.5, rear * 3, width, 3, 5, cube, env.plaster)
+        part(trim, u, h + 3, rear * 3, width + 0.6, 0.22, 5.6)
+      }
     }
+  // Turnaround aprons beyond the clipped spans. Keep them out of navigation.
+  const ends = [
+    [0, 353, -1],
+    [2008, 574, 1],
+  ]
+  roadway = true
+  for (const [x, z, sign] of ends) {
+    add(0x97928a, x + sign * 10, -0.48, z, 28, 1, 36, 0, cube, env.stone)
+    add(0xeaeaea, x + sign * 10, 0.02, z, 28, 0.12, 36, 0, cube, env.road)
+    for (const side of [-1, 1])
+      line(
+        0xbdb9ae,
+        x,
+        z + side * 17,
+        x + sign * 23,
+        z + side * 17,
+        0.52,
+        1,
+        0.55,
+        env.stone,
+      )
+    for (let k = -8; k <= 8; k++)
+      add(
+        k % 2 ? 0xf3ab34 : 0x383d45,
+        x + sign * 23,
+        0.6,
+        z + 2 * k,
+        0.65,
+        1.18,
+        2,
+      )
+  }
+  roadway = false
+  function apron(x, z) {
+    return ends.some(
+      ([a, b, sign]) =>
+        (x - a) * sign >= -4 && (x - a) * sign <= 24 && Math.abs(z - b) <= 18,
+    )
+  }
+  function bank(x) {
+    const t = Math.max(0, Math.min(rows.length - 1.001, (x + 500) / 5))
+    const i = Math.floor(t)
+    return rows[i][3] + (rows[i + 1][3] - rows[i][3]) * (t - i)
+  }
+  function ground(x, z) {
+    const d = clearance(x, z)
+    if (z < 620 && apron(x, z)) return grade(z) + 0.08
+    if (d <= 1.7) return grade(z) + (d <= 0 ? 0.08 : 0.05)
+    if (z < bank(x) + 9) return Math.max(-2, ((z - bank(x) - 9) * 2) / 9)
+    return z < 760 || inside(x, z) ? 0 : -0.13
+  }
+  function contact(x, z, r = 0.94) {
+    if (z < 680) {
+      const d = clearance(x, z)
+      if (d > 1.65 && !apron(x, z) && z < bank(x) + 2) {
+        // At an exposed deck edge resolve towards the closest span.
+        if (d < 4) {
+          const dx = clearance(x - 0.1, z) - clearance(x + 0.1, z)
+          const dz = clearance(x, z - 0.1) - clearance(x, z + 0.1)
+          const len = hypot(dx, dz)
+          if (len > 0.001) return { x: dx / len, z: dz / len, depth: d - 1.65 }
+        }
+        return { x: 0, z: 1, depth: 0.1 }
+      }
+    }
+    return solids.contact(x, z, r)
+  }
   const cityTiles = []
   for (let { g, m, items } of batches.values()) {
     let mesh = new T.InstancedMesh(g, m, items.length)
@@ -846,6 +1036,9 @@ export async function createDistrict(r, q = selectTier(r)) {
   return {
     scene,
     seg,
+    contact,
+    ground,
+    lamps,
     clearance,
     gap,
     lots,

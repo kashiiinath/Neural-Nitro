@@ -4,11 +4,11 @@ const compile=s=>ts.transpileModule(s,{compilerOptions:{module:ts.ModuleKind.Com
 const noop=()=>{};
 const memory=new Map();
 const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
-const element=()=>({dataset:{},setAttribute:noop,removeAttribute:noop,append:noop,focus:noop,showModal:noop,querySelector:element});
+const element=()=>({dataset:{},classList:{add:noop,remove:noop,toggle:noop},setAttribute:noop,removeAttribute:noop,append:noop,focus:noop,showModal:noop,querySelector:element});
 const doc={createElement:element,body:element()};
 const api={};
 new Function('exports','require','document','localStorage',compile(read('scores')))(api,
- ()=>({actionKey:noop,backLabel:noop,stopScroll:noop,formatTime:String}),doc,storage);
+ ()=>({ArcadeReport:class {el={hidden:true}},actionKey:noop,backLabel:noop,stopScroll:noop,formatTime:String}),doc,storage);
 const warnings=[];
 function board(){
  const scores=new api.Scores(noop,x=>warnings.push(x));

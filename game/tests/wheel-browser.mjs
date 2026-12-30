@@ -5,7 +5,7 @@ const result=await build({mode:'offline',build:{write:false},plugins:[{
   name:'wheel-smoke',enforce:'pre',transform(code,id){
     if(id.endsWith('/src/wheel.ts'))return code.replace("'rolling-start.wheel.'","'test.rolling-start.wheel.'");
     if(!id.endsWith('/src/main.ts'))return;
-    return code.replace('new RollingStartGame();',`
+    return code.replace('new NeuralNitroGame();',`
     const out=(msg:string)=>{document.title=msg;document.body.dataset.wheelTest=msg};
     try{
       const check=(test:boolean,what:string)=>{if(!test)throw Error(what)};
@@ -19,7 +19,7 @@ const result=await build({mode:'offline',build:{write:false},plugins:[{
         open:async()=>{},close:async()=>{},sendFeatureReport:async()=>{},receiveFeatureReport:async()=>new DataView(Uint8Array.of(18,1,1,0,0).buffer),
         sendReport:async(id:number,data:Uint8Array)=>{reports.push([id,...data])}};
       Object.defineProperty(navigator,'hid',{value:Object.assign(new EventTarget(),{requestDevice:async()=>[base]})});
-      const g:any=new RollingStartGame();
+      const g:any=new NeuralNitroGame();
       const click=(s:string,i=0)=>(document.querySelectorAll(s)[i] as HTMLButtonElement).click();
       const tab=(i:number)=>click('#wheel-settings nav button',i);
       const poll=()=>g.pollController();

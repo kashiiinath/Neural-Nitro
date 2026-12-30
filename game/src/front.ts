@@ -11,6 +11,7 @@ import {backLabel} from './buttons';
 import {Showcase,raceConditions} from './showcase';
 import type {SpeedwayTrack} from './track';
 import './front.css';
+import {modeTile,moveMode} from './modeTile';
 
 type Page = 'garage'|'title'|'mode'|'course'|'section'|'gear'|'settings'|'lan';
 
@@ -78,7 +79,6 @@ export class Front {
   private showcase:Showcase;
   private list=document.createElement('div');
   private briefing=document.createElement('dl');
-  private previewLine=document.createElement('aside');
   private caption=document.createElement('small');
   private back=document.createElement('button');
   private header=document.createElement('h2');
@@ -106,11 +106,9 @@ export class Front {
     const hero=fleet[heroId],driver=drivers[hero.name];
     feature.innerHTML='<span class="developer-credit">THIS GAME IS DEVELOPED BY KASHI</span><div class="venue">Patna Marine Drive &nbsp; / &nbsp; Night</div><div class="signature"><b>'+driver.number+'</b><span>'+driver.name+'<i>'+hero.name+'</i></span></div>'+
       '<div class="lineup"><strong>'+(fleet.length+1)+' vehicles</strong><strong>'+this.game.courseCount+' circuits</strong>'+
-      '<span>'+[0,5,8,9,10].map(i=>'<i>'+modes[i]+'</i>').join('')+'</span></div>';
+      '<span>'+order.slice(0,4).map(i=>'<i>'+modes[i]+'</i>').join('')+'</span></div>';
 
-    this.previewLine.className='mode-reel';
-    this.previewLine.setAttribute('aria-hidden','true');
-    this.briefing.className='race-brief';this.root.append(this.previewLine,this.briefing);
+    this.briefing.className='race-brief';this.root.append(this.briefing);
     this.caption.setAttribute('aria-live','polite');
     this.root.append(build,news,feature,this.showroom.el);
     this.showcase=new Showcase(x=>this.input(x,0,false,false),()=>this.mirror(),
@@ -222,17 +220,18 @@ export class Front {
       this.footer.querySelector('.key-controls')!.textContent='↑ ↓   Select　 Enter   '+(page==='gear'?'Start':'OK');
     }
     const choices={garage:[],
-      lan:['Download LAN host ↗','Return to modes'],
+      lan:['LAN setup guide ↗','Return to modes'],
       title:['Play now','Garage','Settings','Game modes'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
       gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
     }[page];
-    this.index=page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
+    this.index=page==='section'?this.sectionIndex:page==='mode'?Math.max(0,order.indexOf(this.mode)):page==='gear'?+this.game.manual():0;
     this.list.replaceChildren(...choices.map((label,i)=>{
       const b=document.createElement('button');
       b.textContent=label;
       if(page==='title')b.onpointerenter=()=>{this.index=i;this.highlight()};
       if(page==='mode'){
-        b.setAttribute('aria-label',label);b.dataset.num=String(i+1).padStart(2,'0');
+        b.setAttribute('aria-label',label);modeTile(b,i,label);
+        b.onfocus=()=>{this.index=i;this.highlight()};
         b.onpointermove=e=>{if(e.pointerType==='mouse'&&this.index!==i){this.index=i;this.highlight()}};
       }
       if(page==='settings'){
@@ -302,10 +301,6 @@ export class Front {
     if(this.page==='mode'){
       const id=order[this.index];
       this.caption.textContent=descriptions[id];
-      const tags=['Grid','Ghost','Sector','Archive','System','Series','Local','LAN host required','Slide','Pursuit','Explore','Workshop'];
-      const routes=['M0 80 L74 16 H215 L285 85 H0','M0 80 Q80 -36 152 45 T300 25','M0 72 L80 72 L120 15 H195 L240 78 H300','M0 85 L75 65 L140 75 L240 14 H300','M0 45 H70 L90 8 L120 90 L155 45 H300','M0 80 L55 30 L108 70 L160 10 L215 70 L268 30 L300 80','M0 20 H110 Q145 20 150 50 T200 80 H300','M0 70 H100 L180 20 H300','M0 85 C270 85 -10 10 300 10','M0 70 L100 70 L155 20 L210 70 H300','M0 80 C100 -90 130 180 300 15','M0 80 L35 52 L95 45 L150 18 H215 L290 80'];
-      this.previewLine.innerHTML='<b>'+tags[id]+'</b><svg viewBox="0 0 300 100"><path d="'+routes[id]+'"/><path d="'+routes[id]+'"/></svg><strong>'+modes[id]+'</strong>';
-
       this.list.children[this.index]?.scrollIntoView({block:'nearest'});
     }
     if(this.page==='section'){
@@ -404,7 +399,7 @@ export class Front {
       if(this.page==='course'){if(x)this.game.move(x);else if(y&&this.game.track().patna)this.game.move(0);return}
       if(!x&&y&&source&&this.page!=='title')startScroll(source,y,()=>this.input(0,y,false,false));
       const n=this.list.children.length;
-      this.index=(this.index+(x||y*(this.page==='mode'?2:1))+n)%n;
+      this.index=this.page==='mode'?moveMode(this.index,x,y):(this.index+(x||y)+n)%n;
       this.highlight();
       this.game.sound(false);
       return;
@@ -436,7 +431,7 @@ export class Front {
         return this.show(this.mode===4?'settings':'course');
       case 'lan':
         if(this.index===1)return this.show('mode');
-        window.open('https://github.com/takJohn/rolling-start/releases/tag/v1.1.0','_blank','noopener,noreferrer');
+        window.open('https://github.com/kashiiinath/Neural-Nitro#installation-and-setup','_blank','noopener,noreferrer');
         return;
       case 'settings':
         if(this.index===0)return click('btn-settings');

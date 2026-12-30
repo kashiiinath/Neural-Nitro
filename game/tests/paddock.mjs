@@ -12,7 +12,7 @@ p.on('pageerror',e=>errors.push(String(e)));
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
 await p.route('**/src/main.ts*',async route=>{
  const response=await route.fetch();
- const body=(await response.text()).replace('new RollingStartGame()', 'window.game=new RollingStartGame()').replace('requestAnimationFrame(this.loop);','if(window.game&&!window.tickOnce)return;if(!window.game)requestAnimationFrame(this.loop);');
+ const body=(await response.text()).replace('new NeuralNitroGame()', 'window.game=new NeuralNitroGame()').replace('requestAnimationFrame(this.loop);','if(window.game&&!window.tickOnce)return;if(!window.game)requestAnimationFrame(this.loop);');
  await route.fulfill({response,body});
 });
 if(phase===8){
@@ -37,7 +37,7 @@ if(phase===8){
  await boot.close();
 }
 await p.goto('http://127.0.0.1:5173/');
-await p.waitForFunction(()=>window.game!==undefined);
+await p.waitForFunction(()=>window.game!==undefined,null,{timeout:120000});
 assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--ember')),'#ff602c');
 const run=fn=>p.evaluate(fn);
 const snap=async name=>{

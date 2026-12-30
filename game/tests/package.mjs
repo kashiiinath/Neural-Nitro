@@ -17,4 +17,4 @@ const circuit = process.argv.includes('--harbour') ? 'harbour' : process.argv.in
   : process.argv.includes('--redrock') ? 'redrock' : null;
 const game = circuit ? inline.replace('<html ', `<html data-circuit="${circuit}" `) : inline;
 if (circuit && game === inline) throw Error('Missing preview entry point');
-writeFileSync('RollingStart.html', game);
+writeFileSync('NeuralNitro.html', game);

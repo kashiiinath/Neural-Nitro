@@ -1,3 +1,4 @@
+import { StreetSmoke } from './raceEffects'
 import * as T from 'three'
 import { angle, clamp, delta, dist, type Point } from './network'
 import {
@@ -43,6 +44,7 @@ export class PatnaSession {
   readonly map: StreetMap
   traffic!: DistrictTraffic
   readonly pos: Point
+  private readonly tyreSmoke: StreetSmoke
   readonly visual: ReturnType<typeof streetCar>
   readonly vehicles: ReturnType<typeof motor>[]
   readonly camera = new T.PerspectiveCamera(62, 1, 0.09, 4800)
@@ -86,11 +88,12 @@ export class PatnaSession {
     if (m.blocked(this.pos)) throw new Error('Unavailable approach')
 
     this.road = { ...frame, tunnelShade: () => 0 } as unknown as SpeedwayTrack
-    this.restart()
     this.visual = streetCar(choice)
     this.scene.add(this.visual.root)
+    this.tyreSmoke = new StreetSmoke(this.scene, this.visual.wheels, world.district.ground)
+    this.restart()
     this.vehicles = Array.from({ length: this.rolls.length }, (_, i) => {
-      const car = motor([2, 4, 3][i % 3], this.colors[i % 6])
+      const car = motor([1, 4, 3][i % 3], this.colors[i % 6])
       this.scene.add(car.root)
       return car
     })
@@ -173,7 +176,11 @@ export class PatnaSession {
           ? 'WASD · Arrows · Q/E   /   F6 Drive'
           : 'F7 Drive'
     if (view === 'free') {
-      this.camera.position.set(this.pos.x, 6, this.pos.z)
+      this.camera.position.set(
+        this.pos.x,
+        6 + this.map.ground(this.pos),
+        this.pos.z,
+      )
       this.camera.rotation.set(-0.16, -this.heading, 0, 'YXZ')
     }
   }
@@ -194,6 +201,8 @@ export class PatnaSession {
     this.pos.x = spawn.x
     this.pos.z = spawn.z
     this.heading = this.steerCam = spawn.heading
+    this.tyreSmoke.reset()
+    this.slots.clear()
     this.traffic = new DistrictTraffic(this.map, spawn)
     this.player.resetForRollingStart(this.road, this.gear, 0)
     this.player.setPracticeLaunch(this.road, 0, 0)
@@ -367,22 +376,20 @@ export class PatnaSession {
       z: q.z - ds * cos + slip * sin,
     }
     this.soundDelay -= dt
-    if (this.map.blocked(next)) {
-      if (speed > 5 && this.soundDelay <= 0) {
-        this.audio.playCollision(Math.min(1, speed / 52), 'contact')
+    const impact = this.map.move(q, next, this.heading)
+    if (impact > 0) {
+      if (speed * impact > 5 && this.soundDelay <= 0) {
+        this.audio.playCollision(Math.min(1, (speed * impact) / 52), 'contact')
         this.soundDelay = 0.35
       }
-      p.speed = 0
+      p.speed *= impact > 0.93 ? 0 : 1 - impact * impact
       p.lateralVel = 0
-      const back = {
-        x: q.x - Math.sign(ds) * sin * 0.55,
-        z: q.z + Math.sign(ds) * cos * 0.55,
-      }
-      if (!this.map.blocked(back)) Object.assign(q, back)
-    } else Object.assign(q, next)
+    }
 
     a.update(dt, q)
-    for (const u of a.units) {
+    for (const id of this.slots.values()) {
+      const u = a.units[id]
+      if (!u) continue
       const gap = dist(q, u)
       if (gap > 4.7) continue
       const side = (q.x - u.x) * cos + (q.z - u.z) * sin
@@ -393,13 +400,14 @@ export class PatnaSession {
         x: q.x + Math.sign(side || 1) * cos * dt * 5,
         z: q.z + Math.sign(side || 1) * sin * dt * 5,
       }
-      if (!this.map.blocked(push)) Object.assign(q, push)
+      this.map.move(q, push, this.heading)
       if (this.soundDelay <= 0 && Math.abs(speed - u.speed) > 4) {
         this.audio.playCollision(0.35, 'contact')
         this.soundDelay = 0.45
       }
     }
 
+    this.tyreSmoke.update(dt, p, q, this.heading)
     this.timer -= dt
   }
   run(
@@ -421,7 +429,7 @@ export class PatnaSession {
       a = this.traffic,
       q = this.pos,
       cam = this.camera,
-      y = 0
+      y = this.map.ground(q)
 
     cam.aspect =
       renderer.domElement.clientWidth / renderer.domElement.clientHeight
@@ -431,8 +439,21 @@ export class PatnaSession {
       v: Point,
       dir: number,
     ) => {
-      car.root.position.set(v.x, 0.1, v.z)
-      car.root.rotation.set(0, -dir, 0, 'XYZ')
+      const sample = (k: number) =>
+        this.map.ground({
+          x: v.x + k * Math.sin(dir),
+          z: v.z - k * Math.cos(dir),
+        })
+      const front = sample(1.4),
+        rear = sample(-1.4)
+      const target = (front + rear) * 0.5 + 0.02
+      const old = car.root.position.y
+      const height =
+        Math.abs(target - old) > 0.35
+          ? target
+          : old + (target - old) * (1 - Math.exp(-elapsed * 22))
+      car.root.position.set(v.x, height, v.z)
+      car.root.rotation.set(Math.atan2(front - rear, 2.8), -dir, 0, 'YXZ')
     }
     place(this.visual, q, yaw)
     this.visual.root.visible = this.view !== 'drive' || (mode < 2 && !back)
@@ -486,7 +507,7 @@ export class PatnaSession {
         gap -= 0.6
       const cx = q.x - Math.sin(dir) * gap,
         cz = q.z + Math.cos(dir) * gap
-      cam.position.set(cx, height, cz)
+      cam.position.set(cx, height + y, cz)
       cam.lookAt(
         this.point.set(
           q.x + Math.sin(dir) * 12,
@@ -547,6 +568,9 @@ export class PatnaSession {
         dist(q, n) < dist(q, best) ? n : best,
       )
       this.status.textContent =
+        (q.x < 0 || q.x > this.map.width || q.z > this.map.depth
+          ? 'Outside mapped district / '
+          : '') +
         (dist(q, closest) < 210 ? closest.name : 'Central Patna') +
         '   /   ' +
         (this.options.night ? 'Night' : 'Day') +
@@ -561,6 +585,7 @@ export class PatnaSession {
   lastBrake = 0
   exit = () => {}
   dispose() {
+    this.tyreSmoke.dispose()
     window.removeEventListener('keyup', this.release)
     window.removeEventListener('blur', this.clear)
     this.hud.remove()

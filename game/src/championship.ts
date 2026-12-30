@@ -51,7 +51,7 @@ export class Championship {
         if(s&&['AT','MT'].includes(s.gear)&&typeof s.mirror==='boolean'&&Array.isArray(s.rounds)&&s.rounds.length<6&&
           s.rounds.every((order:number[])=>Array.isArray(order)&&(order.length===40||order.length===41&&order[40]===-1)&&
             field.every(id=>order.slice(0,40).includes(id)))&&s.entry&&
-          [s.entry.car,s.entry.driver,s.entry.paint].every(Number.isInteger)&&s.entry.car>=-1&&s.entry.car<5&&
+          [s.entry.car,s.entry.driver,s.entry.paint].every(Number.isInteger)&&s.entry.car>=-1&&s.entry.car<8&&
           s.entry.driver>=0&&s.entry.driver<=4&&s.entry.paint>=0&&s.entry.paint<=3)this.saved=s;
       }
       for(const id of ['AT','MT','AT-M','MT-M']){

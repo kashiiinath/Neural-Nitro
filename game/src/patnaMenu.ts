@@ -112,7 +112,7 @@ export class PatnaMenu {
  <div class="pn-top"><button class="pn-back">${icon('M21 12H3m8 8-8-8 8-8')} Main menu</button><span class="pn-rule"></span><button class="pn-legacy">Legacy map · Northbank ↗</button></div>
  <div class="pn-hero">
  <div class="pn-heading">
- <small><i></i> Neural Nitro &nbsp; / &nbsp; Free roam</small>
+ <small><i></i> NEURAL NITRO &nbsp; / &nbsp; Free roam</small>
  <h1>OPEN WORLD<br><em>— PATNA</em></h1>
  <p>EXPLORE THE CITY. OWN THE STREETS.</p>
  </div>

@@ -21,7 +21,7 @@ function resize() {
 }
 onresize = resize
 resize()
-const { scene, seg, clearance, gap, lots, update } = await createDistrict(r, q)
+const { scene, seg, contact, ground, clearance, gap, lots, update } = await createDistrict(r, q)
 const model = motor(0, 0xb62715),
   car = model.root
 scene.add(car)
@@ -147,23 +147,24 @@ function frame(now) {
     yaw += steer * Math.sign(v) * Math.min(1.6, Math.abs(v) * 0.29) * dt
     let X = x + sin(yaw) * v * dt,
       Z = z + cos(yaw) * v * dt
-    if (clearance(X, Z) < -0.95 && X > 1 && X < 2007 && Z < 1993) {
+    if (!contact(X,Z)) {
       x = X
       z = Z
     } else v = 0
-    car.position.set(x, 0.1, z)
+    const surface=ground(x,z)
+    car.position.set(x, surface+.02, z)
     car.rotation.y = yaw + PI
     travel += v * dt
     model.drive(travel, steer * 0.28, !!keys.Space)
     let a = look ? atan2(views[index][3] - x, views[index][4] - z) : yaw
     cam.position.set(
       x - 8 * sin(a),
-      look && index === 3 ? 12 : 3.3,
+      look && index === 3 ? 12 : surface+3.3,
       z - 8 * cos(a),
     )
     cam.lookAt(
       x + 15 * sin(a),
-      look && index === 3 ? 8 : look && index === 2 ? 6 : look ? 3.5 : 1,
+      look && index === 3 ? 8 : look && index === 2 ? 6 : look ? 3.5 : surface+1,
       z + 15 * cos(a),
     )
   } else {

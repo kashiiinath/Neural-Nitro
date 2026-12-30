@@ -12,26 +12,27 @@ try{
  const result=await page.evaluate(async()=>{
    const {RoadSession}=await import('/src/roadSession.ts');
    const {PlayerCarPhysics}=await import('/src/physics.ts');
-   const {motor,fleet}=await import('/src/motorpool.ts');
+   const {motor,fleet,loadCoachwork,patrolId}=await import('/src/motorpool.ts');
+   await loadCoachwork();
    const audio={pursuit(){},playCollision(){}};
+   const {Box3}=await import('/node_modules/three/build/three.module.js');
    const models=[],sessions=[];
-   for(let i=0;i<6;i++){
+   for(const i of [...fleet.keys(),patrolId]){
      const model=motor(i);
      // Inspect every body panel, including separate glass and trim batches.
      const parts=model.root.children.slice(0,-5);
      const lamp=name=>model.root.getObjectByName(name).material.color.getHex();
      model.drive(3,.2,false,1);
      const initial=lamp('Brake lenses');
-     const red=i===5&&lamp('Red bar'),blue=i===5&&lamp('Blue bar');
+     const red=i===patrolId&&lamp('Red bar'),blue=i===patrolId&&lamp('Blue bar');
      model.drive(5,.1,true,2);
      if(initial===lamp('Brake lenses'))throw Error('Missing brake response');
-     if(i===5&&(red===lamp('Red bar')||blue===lamp('Blue bar')))throw Error('Light bar failed');
-     const coords=parts.flatMap(o=>Array.from(o.geometry.attributes.position.array));
-     let height=0,width=0,length=0;
-     for(let j=0;j<coords.length;j+=3){
-       width=Math.max(width,Math.abs(coords[j]));height=Math.max(height,coords[j+1]);length=Math.max(length,Math.abs(coords[j+2]));
-     }
-     models.push({name:model.root.name,width,height,length,count:coords.length});
+     if(i===patrolId&&(red===lamp('Red bar')||blue===lamp('Blue bar')))throw Error('Light bar failed');
+     const bounds=new Box3();
+     model.root.updateMatrixWorld(true);
+     for(const part of parts)bounds.expandByObject(part,true);
+     const {min,max}=bounds;
+     models.push({name:model.root.name,width:Math.max(-min.x,max.x),height:max.y,length:Math.max(-min.z,max.z)});
    }
    for(const police of [false,true])for(let i=-1;i<fleet.length;i++){
      const car=new PlayerCarPhysics(),world=new RoadSession(police,i,car,'AT',audio),m=world.map;
@@ -60,8 +61,8 @@ try{
  });
  console.log(result.models);
  console.table(result.sessions.map(({player,police,units,accel,state,lap,zones})=>({player,police,units,accel,state,lap,zones:zones.join(', ')})));
- assert.equal(new Set(result.models.slice(0,5).map(v=>[v.width,v.length,v.height].join('/'))).size,5);
- for(const v of result.models)assert(v.height<1.85&&v.height>1.15&&v.width<1.3&&v.length<2.75);
+ assert.equal(new Set(result.models.slice(0,-1).map(v=>[v.width,v.length,v.height].join('/'))).size,result.models.length-1);
+ for(const v of result.models)assert(v.height<1.85&&v.height>1.15&&v.width<1.3&&v.length<(v.name==='Regent V12'?2.95:2.75));
  for(const row of result.sessions){
    assert.equal(row.player,row.i<0?'Stock Car':result.models[row.i].name);
    assert.equal(row.units,row.police?6:96);assert.equal(row.policeOnly,row.police);

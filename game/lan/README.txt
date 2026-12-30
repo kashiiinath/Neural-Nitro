@@ -1,4 +1,4 @@
-ROLLING START    /    LAN MULTIPLAYER
+NEURAL NITRO    /    LAN MULTIPLAYER
 2–8 drivers  •  40 cars  •  Five circuits and Mirror
 
 HOST COMPUTER
@@ -61,4 +61,4 @@ an absent driver retires. If the first driver leaves, the next driver controls t
 Some browsers limit gamepads over plain HTTP. Use the local host URL for a controller,
 or use keyboard or touch on a guest. Use only on a trusted private network.
 
-Rolling Start by Tak-John Cheung. See LICENSE and game/index.html for software notices.
+Original game code by Tak-John Cheung. See LICENSE and game/index.html for software notices.

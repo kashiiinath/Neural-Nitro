@@ -2,15 +2,15 @@
 // Each page is one shot. Course music is keyed by circuit, independent of order.
 type Credit={role:string,name:string,link?:string,detail?:string,source?:string,effect?:boolean};
 export const opening:Credit[]=[
-  {role:'Rolling Start created by',name:'Tak-John Cheung',detail:'Built with Three.js'},
+  {role:'Original game code by',name:'Tak-John Cheung',detail:'Built with Three.js'},
   {role:'Original soundtrack',name:'Tak-John Cheung · Suno'},
   {role:'Title & menus',name:'Ready to Roll'},
   {role:'World Championship finale',name:'What a Ride'}
 ];
 export const tracks:Record<string,string>={
-  '777':'Full Throttle',cairn:'Skybound',redrock:'Burn the Sky',coast:'Départ Lancé',harbour:'Neon Empire'
+  patna:'Full Throttle',marine:'Full Throttle','777':'Full Throttle',cairn:'Skybound',redrock:'Burn the Sky',coast:'Départ Lancé',harbour:'Neon Empire'
 };
-const producer:Credit={role:'Produced by',name:'XCH LONDON LIMITED'};
+const producer:Credit={role:'Original production',name:'XCH LONDON LIMITED'};
 const closingRows:Credit[][]=[
   [
     {role:'Victory lap & winning results',name:'Victory Lane'},

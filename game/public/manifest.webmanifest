@@ -1,0 +1,23 @@
+{
+  "name": "NEURAL NITRO",
+  "short_name": "NEURAL NITRO",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#101013",
+  "theme_color": "#101013",
+  "icons": [
+    {
+      "src": "./assets/branding/neural-nitro-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/branding/neural-nitro-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "description": "RACE BEYOND LIMITS. Race, explore Central Patna and escape police pursuits."
+}

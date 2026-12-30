@@ -8,9 +8,9 @@ const result=await build({mode:'offline',build:{write:false},plugins:[{
     if(id.endsWith('/src/scores.ts'))return code.replace('this.read(recordKey(',"this.read('test.'+recordKey(").replace('this.done=done;' ,"key='test.'+key;this.done=done;");
     if(id.endsWith('/src/attack.ts'))return code.replace('rollingstart.ghosts','rollingstart.test-ghosts');
     if(!id.endsWith('/src/main.ts'))return;
-    return code.replace('new RaceTiming()','new RaceTiming(false)').replace('new RollingStartGame();',`
+    return code.replace('new RaceTiming()','new RaceTiming(false)').replace('new NeuralNitroGame();',`
 import {createMixer} from './audio';
-const g:any=new RollingStartGame();
+const g:any=new NeuralNitroGame();
 const report=document.createElement('pre');
 report.style.cssText='position:absolute;top:0;right:0;z-index:9999;background:#001744;color:white;font:15px monospace;padding:12px';
 document.body.append(report);

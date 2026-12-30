@@ -18,7 +18,6 @@ import goCall from '../voice/announcer/A17.mp3';
 import automaticCall from '../voice/announcer/A11.mp3';
 import manualCall from '../voice/announcer/A12.mp3';
 import mirrorCall from '../voice/announcer/A13.mp3';
-import titleCall from '../voice/announcer/A01.mp3';
 import racingCall from '../voice/announcer/A02.mp3';
 import arcadeCall from '../voice/announcer/A03.mp3';
 import attackCall from '../voice/announcer/A04.mp3';
@@ -85,7 +84,6 @@ const menuLines={
   automatic:[automaticCall,.12,1.19,.89],
   manual:[manualCall,.12,1.13,1],
   mirror:[mirrorCall,.07,1.45,.89],
-  title:[titleCall,.075,1.54,1],
   racing:[racingCall,.025,1.43,.96],
   championship:[championshipCall,.06,1.99,1.01],
   arcade:[arcadeCall,.115,1.51,1],

@@ -6,7 +6,7 @@ import {Challenge} from './challenge';
 import {special,modes} from './modes';
 import {Broadcast} from './broadcast';
 import {cupEntry,entryName,roundInfo} from './season';
-import {heroId,motor,buildFor} from './motorpool';
+import {heroId,motor,buildFor,loadCoachwork} from './motorpool';
 import {paints,garageIds,Studio,selectedPaint,arcadeChoice} from './garage';
 import {drivingSound} from './drivingSound';
 import {Split} from './split';
@@ -86,7 +86,7 @@ function warnSave(record:string){
   window.setTimeout(()=>message.remove(),5000);
 }
 
-class RollingStartGame {
+class NeuralNitroGame {
   private lan?:Lan;
   private splitScreen?:Split;
   private secondEffects?:RaceEffects;
@@ -2174,7 +2174,7 @@ class RollingStartGame {
     this.renderDemo(track,elapsed,this.creditShot);
   }
 
-  private convoy?:ReturnType<RollingStartGame['buildConvoy']>;
+  private convoy?:ReturnType<NeuralNitroGame['buildConvoy']>;
   private buildConvoy(){
     const cars=[heroId,...garageIds.filter(id=>id!==heroId)].map(id=>{
       if(id>=0)return motor(id,undefined,{});
@@ -2733,7 +2733,13 @@ class RollingStartGame {
   }
 }
 
-new RollingStartGame();
-installScrollCues();
-document.getElementById('boot')?.remove();
-performance.mark('rolling-start-ready');
+loadCoachwork().then(()=>{
+  new NeuralNitroGame();
+  installScrollCues();
+  document.getElementById('boot')?.remove();
+  performance.mark('neural-nitro-ready');
+}).catch(error=>{
+  console.error('Unable to start NEURAL NITRO',error);
+  const boot=document.getElementById('boot');
+  if(boot)boot.textContent='Game assets unavailable. Reload to try again.';
+});

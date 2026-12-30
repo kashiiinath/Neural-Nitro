@@ -1,7 +1,7 @@
 import {build} from 'esbuild';
 import {build as web} from 'vite';
 import {mkdir,copyFile} from 'node:fs/promises';
-const out='RollingStart-LAN';
+const out='NeuralNitro-LAN';
 await mkdir(out,{recursive:true});
 await build({entryPoints:[process.argv[2]||'lan/host.mjs'],platform:'node',format:'esm',target:'node20',outfile:process.argv[2]?'lan/.test-bundle.mjs':out+'/host.mjs',bundle:true,minify:true,plugins:[{
  name:'road-only',setup(b){

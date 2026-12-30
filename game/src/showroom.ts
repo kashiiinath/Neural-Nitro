@@ -4,10 +4,10 @@ import {TOP_KPH} from './physics';
 import './showroom.css';
 
 
-const category=['Stock Cars','Supercars','Muscle Cars','Rally Cars','Sports Cars','Sports Cars'];
+const category=['Stock Cars','Supercars','Muscle Cars','Sedans','Sports Cars','Sedans','Muscle Cars','Luxury','Supercars'];
 const colors=['Flame','Saffron','Jade','Sky','Cobalt','Violet','Ice','Steel','Carbon'];
 const groups=['Paint','Wheels','Body','Livery','Lights'];
-const presets=[1.03,0,-Math.PI/2,Math.PI,Math.PI/2];
+const presets=[.78,0,-Math.PI/2,Math.PI,Math.PI/2];
 const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 
 export class Showroom{
@@ -80,7 +80,7 @@ export class Showroom{
       case 1:content=row('Design','rim',['Factory','Split 5','Five','Nine','Split 7','Six'])+
         paint('Rim','metal')+row('Finish','polish',['Satin','Polished','Matte']);break;
       case 2:content=toggle('Rear spoiler','wing')+toggle('Front bumper lip','front')+toggle('Rear bumper lip','rear')+toggle('Side skirts','skirts');break;
-      case 3:content=row('Neural Nitro Racing','driver',['Clean',...Object.values(drivers).map(d=>'#'+d.number+' '+d.name)],Object.keys(drivers).indexOf(carDriver(id))+1)+(id<=2?toggle('Racing stripes','bands'):'');break;
+      case 3:content=row('NEURAL NITRO Racing','driver',['Clean',...Object.values(drivers).map(d=>'#'+d.number+' '+d.name)],Object.keys(drivers).indexOf(carDriver(id))+1)+((id<=1||id===5)?toggle('Racing stripes','bands'):'');break;
       case 4:content=row('Headlight tone','lights',['White','Ice blue','Amber']);break;
     }
     return '<div class="groups">'+tabs+ '</div><p class="edit-hint">'+['Choose body and accent colours','Choose rim design and finish','Fit or remove components','Select a driver and race number','Choose headlight colour'][this.group]+'</p>'+content+this.button('Restore factory',()=>{

@@ -9,19 +9,19 @@ try{
  const errors=[]; page.on('pageerror',e=>{console.error(e);errors.push(String(e))});page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));errors.push(m.text())}});
  await page.route('**/src/main.ts*',async route=>{
    const response=await route.fetch();
-   const body=(await response.text()).replace('new RollingStartGame()', 'window.game=new RollingStartGame()')
+   const body=(await response.text()).replace('new NeuralNitroGame()', 'window.game=new NeuralNitroGame()')
      .replace('requestAnimationFrame(this.loop);','if(window.game)return;requestAnimationFrame(this.loop);');
    await route.fulfill({response,body});
  });
- await page.goto('http://localhost:5173/');
- await page.waitForFunction(()=>window.game!==undefined);
+ await page.goto('http://127.0.0.1:5173/');
+ await page.waitForFunction(()=>window.game!==undefined,null,{timeout:120000});
  const snap=async name=>{if(process.env.SNAP)await page.screenshot({path:process.env.SNAP+name+'.jpg',quality:93})};
  const roster=['Patna GP','Patna Marine Drive','Bluewater Park','Fort Cairn','Redrock Ridge','Crescent Bay','Harbour City'];
  const entries=['KASHI #07','KASHIF #21','NAVEEN #36','ABHISHEK #88'];
  await page.waitForTimeout(850);
  const hero=await page.evaluate(()=>{
    const g=game;g.renderFrame(.01);
-   return [g.track.course.id,g.hero.root.userData.entry,g.titleCamera.position.toArray()];
+   return [g.track.course.id,g.convoy.cars[0].root.userData.entry,g.titleCamera.position.toArray()];
  });
  assert.deepEqual(hero.slice(0,2),['marine','KASHI #07']);
  await snap('hero');

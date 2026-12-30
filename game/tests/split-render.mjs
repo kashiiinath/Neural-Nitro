@@ -9,9 +9,9 @@ const result=await build({mode:'offline',publicDir:false,build:{write:false},plu
    export const testPads=[0,1].map(index=>({index,id:'Simulated twin',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},(_,b)=>({pressed:b===7,value:+(b===7)}))}));
    export class Split {`);
    if(!id.endsWith('/src/main.ts'))return;
-   return code.replace('requestAnimationFrame(this.loop);','').replace('this.loop(this.lastFrameTime);','').replace('new RollingStartGame();',`
+   return code.replace('requestAnimationFrame(this.loop);','').replace('this.loop(this.lastFrameTime);','').replace('new NeuralNitroGame();',`
 import {testPads} from './split';
-const g:any=new RollingStartGame();
+const g:any=new NeuralNitroGame();
 g.audio=new Proxy({},{get:()=>()=>{}});
 const report=document.createElement('pre');
 report.style.cssText='position:fixed;bottom:0;left:0;z-index:9999;background:#041437e8;color:white;font:14px monospace;padding:9px;pointer-events:none;margin:0';
