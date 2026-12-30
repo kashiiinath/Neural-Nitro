@@ -28,7 +28,7 @@ export function channel(scene, rows, env, q) {
   normals.magFilter = T.LinearFilter
   normals.needsUpdate = true
   const count = rows.length - 1,
-    bands = q >= 2 ? 40 : 12
+    bands = [6,12,22,34][q]
   const geo = new T.PlaneGeometry(1, 1, count, bands)
   for (let j = 0; j <= bands; j++)
     for (let i = 0; i <= count; i++) {
@@ -96,7 +96,8 @@ export function channel(scene, rows, env, q) {
         `
    vec3 sediment=mix(vec3(.26,.201,.108),waterColor,depthFactor);
    vec3 base=mix(vec3(.006,.016,.035),sediment*(.75+n.y),daylight);
-   vec3 outgoingLight=mix(base,reflectionSample,.18+.79*reflectance)+specularLight*.33;`,
+   float foam=(1.-smoothstep(.0,.004,depthFactor))*smoothstep(.04,.2,n.x+.1*sin(time+p.x));
+   vec3 outgoingLight=mix(base,reflectionSample,.18+.79*reflectance)+specularLight*.33+foam*vec3(.33,.29,.21)*daylight;`,
       )
   const renderMirror = river.onBeforeRender
   let rotation = new T.Quaternion(),

@@ -1,0 +1,211 @@
+[
+  {
+    "name": "JP Ganga Path",
+    "passed": true,
+    "km": 6.04,
+    "min": 0.08,
+    "max": 6.08,
+    "step": 0.08
+  },
+  {
+    "name": "JP Ganga Path",
+    "passed": true,
+    "km": 1.73,
+    "min": 6.08,
+    "max": 6.08,
+    "step": 0.08
+  },
+  {
+    "name": "Digha link",
+    "passed": true,
+    "km": 0.4,
+    "min": 2.14,
+    "max": 6.08,
+    "step": 0.08
+  },
+  {
+    "name": "JP Setu approach",
+    "passed": true,
+    "km": 0.65,
+    "min": 6.06,
+    "max": 20.08,
+    "step": 0.08
+  },
+  {
+    "name": "JP Setu",
+    "passed": true,
+    "km": 4.42,
+    "min": 20.08,
+    "max": 20.08,
+    "step": 0.08
+  },
+  {
+    "name": "Pahleja",
+    "passed": true,
+    "km": 0.83,
+    "min": 0.08,
+    "max": 20.08,
+    "step": 0.08
+  },
+  {
+    "name": "Digha strand",
+    "passed": true,
+    "km": 0.19,
+    "min": 0.16,
+    "max": 6.08,
+    "step": 0.16
+  },
+  {
+    "name": "River access",
+    "passed": true,
+    "km": 0.24,
+    "min": 0.08,
+    "max": 6.08,
+    "step": 0.32
+  },
+  {
+    "name": "Ghat approach",
+    "passed": true,
+    "km": 0.22,
+    "min": 0.08,
+    "max": 6.08,
+    "step": 0.27
+  },
+  {
+    "name": "Promenade",
+    "passed": true,
+    "km": 1.19,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Fraser Road",
+    "passed": true,
+    "km": 0.58,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Station Road",
+    "passed": true,
+    "km": 1.27,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Bailey Road",
+    "passed": true,
+    "km": 4.75,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Zoo entrance",
+    "passed": true,
+    "km": 0.04,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Strand Road",
+    "passed": true,
+    "km": 1.24,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Atal Path",
+    "passed": true,
+    "km": 7.21,
+    "min": 0.08,
+    "max": 7.08,
+    "step": 0.08
+  },
+  {
+    "name": "Digha AIIMS elevated road",
+    "passed": true,
+    "km": 11.22,
+    "min": 0.08,
+    "max": 7.08,
+    "step": 0.08
+  },
+  {
+    "name": "Ashok Rajpath",
+    "passed": true,
+    "km": 1.83,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "PMCH gate",
+    "passed": true,
+    "km": 0.38,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "NIT Road",
+    "passed": true,
+    "km": 0.51,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Upper · Science College",
+    "passed": true,
+    "km": 2.28,
+    "min": 0.08,
+    "max": 14.08,
+    "step": 0.22
+  },
+  {
+    "name": "Lower · Gandhi Maidan",
+    "passed": true,
+    "km": 1.52,
+    "min": 0.08,
+    "max": 7.08,
+    "step": 0.08
+  },
+  {
+    "name": "Kankarbagh",
+    "passed": true,
+    "km": 7.68,
+    "min": 0.08,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Drive on sand",
+    "passed": true,
+    "km": 0.14,
+    "min": -1.5,
+    "max": 0.08,
+    "step": 0.08
+  },
+  {
+    "name": "Deep water stop",
+    "passed": true,
+    "km": 0.05,
+    "min": -1.85,
+    "max": 0,
+    "step": 0.52,
+    "target": [
+      2540,
+      580
+    ],
+    "pos": {
+      "x": 2539.9363505014244,
+      "z": 633.2196516690432,
+      "y": -1.8525189764891166
+    }
+  }
+]

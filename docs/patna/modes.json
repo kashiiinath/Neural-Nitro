@@ -1,0 +1,77 @@
+{
+  "runs": [
+    {
+      "course": "Patna GP",
+      "id": "patna",
+      "condition": "Day",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Patna GP",
+      "id": "patna",
+      "condition": "Sunset",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Patna GP",
+      "id": "patna",
+      "condition": "Night",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Patna Marine Drive",
+      "id": "marine",
+      "condition": "Night",
+      "phase": "racing",
+      "metres": 111,
+      "grid": 39
+    },
+    {
+      "course": "Bluewater Park",
+      "id": "777",
+      "phase": "racing",
+      "metres": 111,
+      "grid": 39
+    },
+    {
+      "course": "Fort Cairn",
+      "id": "cairn",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Redrock Ridge",
+      "id": "redrock",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Crescent Bay",
+      "id": "coast",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    },
+    {
+      "course": "Harbour City",
+      "id": "harbour",
+      "phase": "racing",
+      "metres": 110,
+      "grid": 39
+    }
+  ],
+  "chase": {
+    "police": true,
+    "cars": 6,
+    "metres": 147,
+    "state": "Pursuit"
+  }
+}

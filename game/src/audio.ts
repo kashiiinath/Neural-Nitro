@@ -1587,6 +1587,17 @@ export class ArcadeAudio {
       .finally(() => { this.loadingCannon = false; });
   }
 
+  public patnaAmbience(station:number,river:number,city:number){
+    if(!this.mix||this.paused||this.muted||!this.levels.effects)return;
+    const {ctx,effects,sounds}=this.mix,now=ctx.currentTime;
+    const bed=ctx.createBiquadFilter();
+    bed.frequency.value=river>.5?740:380;
+    bed.connect(effects);
+    play(bed,sounds.air,now,.035*river+.016*city,.8,1.9);
+    play(bed,sounds.pipe,now,.023*city+.04*station,.43,1.55);
+    if(station>.15)for(const delay of [0,.11,.54,.65,1.08,1.19])play(bed,sounds.thud,now+delay,.084*station,1.7,.13);
+  }
+
   public trainHorn(lap:number,direction:number) {
     if(!this.mix || this.paused || this.muted)return;
     const {ctx,effects,sounds}=this.mix;

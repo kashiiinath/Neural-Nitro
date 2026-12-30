@@ -47,7 +47,7 @@ if [[ "$(uname -m)" == arm64 ]]; then arch=arm64; fi
             (engine/'LICENSE.txt').write_bytes(src.read(name+'/LICENSE'))
         (root/launcher).write_bytes(b'@echo off\r\npushd "%~dp0" || exit /b 1\r\n"runtime\\node.exe" host.mjs --open\r\nif errorlevel 1 pause\r\npopd\r\n')
     source=Path('NeuralNitro-LAN')
-    for file in ['host.mjs','LICENSE','QR-LICENSE.txt']:
+    for file in ['host.mjs','LICENSE','QR-LICENSE.txt','THREE-LICENSE.txt','ESBUILD-LICENSE.md']:
         shutil.copyfile(source/file,root/file)
     shutil.copytree(source/'game',root/'game')
     shutil.copyfile('NeuralNitro.html',root/'NeuralNitro.html')

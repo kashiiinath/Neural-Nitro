@@ -36,28 +36,65 @@ export async function openDistrict(r: T.WebGLRenderer, options: Options) {
       mist = weather === 'Fog'
     const fog = scene.fog as T.FogExp2
     const density = mist ? 0.013 : rain ? 0.005 : 0.00205
-    fog.color.setHex(
-      night ? 0x141f33 : mist ? 0xb8c3c9 : rain ? 0x758592 : 0xb5b6ae,
-    )
-    scene.backgroundIntensity = night ? 0.035 : rain ? 0.34 : mist ? 0.62 : 0.83
-    scene.environmentIntensity = night ? 0.16 : rain ? 0.46 : 0.77
-    district.lamps.emissiveIntensity = night ? 1.6 : 0
-    district.glass.emissive.setHex(night ? 0x5f4828 : 0)
     env.road.roughness = rain ? 0.38 : roughness
-    for (const light of scene.children) {
-      if (light instanceof T.DirectionalLight) {
-        light.color.setHex(
-          night ? 0x96baff : rain || mist ? 0xdfecff : 0xffe2be,
-        )
-        light.intensity = night ? 0.16 : rain || mist ? 0.58 : 2.85
-        light.shadow.needsUpdate = true
-      }
-      if (light instanceof T.HemisphereLight)
-        light.intensity = night ? 0.14 : 0.7
-    }
     const rig = new T.Group()
     const headlights = new T.SpotLight(0xfff3cc, 220, 48, 0.59, 0.56, 1.55)
-    if (night || rain) rig.add(headlights, headlights.target)
+    rig.add(headlights, headlights.target)
+    const sun = scene.children.find(
+      (o) => o instanceof T.DirectionalLight,
+    ) as T.DirectionalLight
+    sun.shadow.needsUpdate = true
+    const sky = scene.children.find(
+      (o) => o instanceof T.HemisphereLight,
+    ) as T.HemisphereLight
+    const dayFog = new T.Color(mist ? 0xb8c3c9 : rain ? 0x758592 : 0xb5b6ae)
+    const moon = new T.Color(0x96baff),
+      dark = new T.Color(0x141f33)
+    const daylight = new T.Color(rain || mist ? 0xdfecff : 0xffe2be)
+    const pools = Array.from(
+      { length: district.tier === 'low' ? 0 : 3 },
+      () => new T.PointLight(0xffc887, 0, 22, 1.7),
+    )
+    rig.add(...pools)
+    let lastX = Infinity,
+      lastZ = Infinity
+    function lighting(t: number, x: number, z: number) {
+      const day = T.MathUtils.smoothstep(
+        Math.cos((t * Math.PI) / 600) * (night ? -1 : 1),
+        -0.46,
+        0.46,
+      )
+      scene.backgroundIntensity = T.MathUtils.lerp(
+        0.035,
+        rain ? 0.34 : mist ? 0.62 : 0.83,
+        day,
+      )
+      scene.environmentIntensity = T.MathUtils.lerp(
+        0.16,
+        rain ? 0.46 : 0.77,
+        day,
+      )
+      fog.color.copy(dark).lerp(dayFog, day)
+      sun.color.copy(moon).lerp(daylight, day)
+      sun.intensity = T.MathUtils.lerp(0.16, rain || mist ? 0.58 : 2.85, day)
+      sky.intensity = 0.14 + day * 0.56
+      district.lamps.emissiveIntensity = (1 - day) * 2.2
+      district.glass.emissive.setHex(0x5f4828).multiplyScalar(1 - day)
+      headlights.intensity = rain ? 220 : 220 * (1 - day)
+      if (day < 1 && Math.hypot(x - lastX, z - lastZ) > 8) {
+        lastX = x
+        lastZ = z
+        const nearest = district.lights.filter(
+          (l) => Math.abs(l[0] - x) < 98 && Math.abs(l[2] - z) < 98,
+        )
+        const distance = (l: number[]) => Math.hypot(l[0] - x, l[2] - z)
+        nearest.sort((a, b) => distance(a) - distance(b))
+        pools.forEach((l, i) =>
+          l.position.fromArray(nearest[i] ?? [0, -200, 0]),
+        )
+      }
+      for (const l of pools) l.intensity = 280 * (1 - day)
+    }
     const streaks = rain
       ? new T.LineSegments(
           new T.BufferGeometry(),
@@ -85,6 +122,7 @@ export async function openDistrict(r: T.WebGLRenderer, options: Options) {
       rig.add(streaks)
     }
     scene.add(rig)
+    lighting(0, 0, 0)
     return {
       district,
       update(
@@ -95,11 +133,13 @@ export async function openDistrict(r: T.WebGLRenderer, options: Options) {
         heading: number,
         aerial: boolean,
         dt: number,
+        deck?: number,
       ) {
+        lighting(t, x, z)
         fog.density = aerial ? 0.00037 : density
         const s = Math.sin(heading),
           c = -Math.cos(heading)
-        const height = district.ground(x, z)
+        const height = district.ground(x, z, deck)
         headlights.position.set(x + s * 2, height + 1.05, z + c * 2)
         headlights.target.position.set(x + s * 14, height + 0.15, z + c * 14)
         if (streaks) {

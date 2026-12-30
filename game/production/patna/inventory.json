@@ -1,0 +1,135 @@
+{
+  "Dinghy": {
+    "library": "river",
+    "triangles": 308,
+    "proxy": null
+  },
+  "Launch": {
+    "library": "river",
+    "triangles": 596,
+    "proxy": null
+  },
+  "Tour": {
+    "library": "river",
+    "triangles": 644,
+    "proxy": null
+  },
+  "Barge": {
+    "library": "river",
+    "triangles": 308,
+    "proxy": null
+  },
+  "Cruise": {
+    "library": "river",
+    "triangles": 2372,
+    "proxy": null
+  },
+  "Jetty": {
+    "library": "river",
+    "triangles": 1008,
+    "proxy": null
+  },
+  "Truss": {
+    "library": "setu",
+    "triangles": 8952,
+    "proxy": null
+  },
+  "TrussFar": {
+    "library": "setu",
+    "triangles": 792,
+    "proxy": null
+  },
+  "Caisson": {
+    "library": "setu",
+    "triangles": 208,
+    "proxy": null
+  },
+  "Coach": {
+    "library": "setu",
+    "triangles": 1336,
+    "proxy": null
+  },
+  "Cab": {
+    "library": "setu",
+    "triangles": 2500,
+    "proxy": null
+  },
+  "Metro": {
+    "library": "setu",
+    "triangles": 1408,
+    "proxy": null
+  },
+  "Junction": {
+    "library": "districts",
+    "triangles": 7252,
+    "proxy": [
+      95,
+      24,
+      21
+    ]
+  },
+  "Ward": {
+    "library": "districts",
+    "triangles": 2592,
+    "proxy": [
+      44,
+      20,
+      26
+    ]
+  },
+  "Pavilion": {
+    "library": "districts",
+    "triangles": 2616,
+    "proxy": [
+      58,
+      25,
+      14
+    ]
+  },
+  "MetroStation": {
+    "library": "districts",
+    "triangles": 696,
+    "proxy": null
+  },
+  "ParkGate": {
+    "library": "districts",
+    "triangles": 372,
+    "proxy": null
+  },
+  "Market": {
+    "library": "districts",
+    "triangles": 732,
+    "proxy": [
+      4,
+      2.7,
+      3
+    ]
+  },
+  "Bench": {
+    "library": "districts",
+    "triangles": 108,
+    "proxy": [
+      2.3,
+      0.63,
+      1
+    ]
+  },
+  "Banyan": {
+    "library": "districts",
+    "triangles": 1524,
+    "proxy": [
+      0.82,
+      0.82,
+      5
+    ]
+  },
+  "Shophouse": {
+    "library": "districts",
+    "triangles": 1536,
+    "proxy": [
+      14,
+      15,
+      17
+    ]
+  }
+}

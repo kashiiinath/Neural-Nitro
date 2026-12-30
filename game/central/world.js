@@ -1,4 +1,20 @@
-import { grade, north, obstacles } from './terrain'
+import { setu } from './patna/routes'
+import { activity } from './patna/activity'
+import { neighbourhoods } from './patna/districts'
+import { districtKit, buildRoads, waterContact } from './patna/streets'
+import { railway } from './patna/rail'
+import {
+  bars,
+  section,
+  bank,
+  breadth,
+  opposite as north,
+  rows,
+  sand,
+  shoreHeight,
+} from './patna/banks'
+import { shipping } from './patna/shipping'
+import { grade, obstacles } from './terrain'
 import { alluvium } from './hero/background'
 import { buildHero, loadHero } from './hero/area'
 import * as T from 'three'
@@ -30,6 +46,8 @@ export async function createDistrict(r, q = selectTier(r)) {
   const mat = new T.MeshStandardMaterial({ roughness: 0.83 }),
     silver = new T.MeshStandardMaterial({ metalness: 0.7, roughness: 0.29 })
   const solids = obstacles()
+  const kit = districtKit(scene, env, q)
+  const trains = railway(scene, q, kit)
   const lamps = new T.MeshStandardMaterial({
     emissive: 0xffffff,
     emissiveIntensity: 0,
@@ -41,6 +59,7 @@ export async function createDistrict(r, q = selectTier(r)) {
       '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb;',
     )
   }
+  const roads = buildRoads(kit, env, lamps)
   let roadway = false
   function add(c, x, y, z, w, h, d, a = 0, g = cube, m = mat, rot = null) {
     if (
@@ -172,11 +191,12 @@ export async function createDistrict(r, q = selectTier(r)) {
     let t = Math.max(0, Math.min(s.len, (x - s.x) * s.u + (z - s.z) * s.v))
     return hypot(x - s.x - t * s.u, z - s.z - t * s.v) - s.w / 2
   }
-  function clearance(x, z) {
+  function legacyGap(x, z) {
     let d = Infinity
     for (let s of bins.get(key(x, z)) || []) d = Math.min(d, gap(x, z, s))
     return d
   }
+  const clearance = legacyGap
   function inside(x, z) {
     let yes = false
     each(map.field, (a, b, c, d) => {
@@ -726,49 +746,46 @@ export async function createDistrict(r, q = selectTier(r)) {
     obj.receiveShadow = true
     scene.add(obj)
   }
-  let rows = []
-  for (let x = -500; x <= 2500; x += 5) {
-    let i = map.channel.findIndex(([u]) => u > x),
-      [a, b] = map.channel[i - 1],
-      [A, B] = map.channel[i]
-    let z = b + ((B - b) * (x - a)) / (A - a),
-      d = 18 + sin(x * 0.027) * 3 + rand() * 2
-    rows.push([x, north(x), -2, z + d, -2])
-    const shore = z + d + 13
-    if (x % 10 === 0 && clearance(x, shore) > 5 && !(x > 670 && x < 1130)) {
-      const scale = 0.6 + rand() * 0.65
-      plant(x, shore, scale)
-    }
-    if (x % 15 === 0) tree(x, north(x) - 18 - rand() * 30, 1.6)
+  for (const [x, n, , z] of rows) {
+    if (x % 15 === 0 && x > -500 && x < 2500) tree(x, n - 24 - rand() * 30, 1.6)
+    if (
+      x % 10 === 0 &&
+      x > -500 &&
+      x < 2008 &&
+      clearance(x, z + 14) > 5 &&
+      !(x > 670 && x < 1130)
+    )
+      plant(x, z + 14, 0.7 + rand() * 0.6)
   }
+  const sail = await shipping(scene, q)
   alluvium(rows, ribbon, env, add, leaf, clearance)
-  const updateWater = channel(scene, rows, env, q)
-  add(0x808258, 1000, -6, 600, 10000, 1, 10000)
-  for (let i = 0; i < 180; i++)
-    tree(rand() * 2400 - 200, rand() * 150, 1 + rand())
-  for (let j = 0; j < 8; j++) {
-    let x = 775 + j * 30,
-      z = 599 - j * 0.9
-    add(0x67482c, x, -1.65, z, 2, 0.95, 8, 0.5, orb)
-    add(0xb79163, x, -1.43, z, 1.6, 0.15, 5.8, 0.5)
-    for (let i = -2; i <= 2; i++)
-      add(0x614332, x + i * 0.53, -1.22, z + i * 0.97, 1.67, 0.16, 0.24, 0.5)
-    if (j % 2) {
-      for (let a of [-1, 1])
-        for (let b of [-1, 1])
-          add(
-            0x51321c,
-            x + a * 0.62 + b * 0.51,
-            -0.59,
-            z + b - 0.33 * a,
-            0.065,
-            1.74,
-            0.065,
-            0.5,
-          )
-      add(j % 3 ? 0xaa6039 : 0x597271, x, 0.29, z, 1.85, 0.14, 2.92, 0.5)
+  for (const bar of bars) {
+    const [a, , r] = bar
+    const sections = Array.from({ length: 81 }, (_, i) => {
+      const x = a - r + (i * r) / 40
+      return [x, ...section(x, bar)]
+    })
+    for (const k of [-1, 1]) {
+      ribbon(
+        sections.map(([x, z, w]) => [
+          x,
+          z + k * w,
+          -2.15,
+          z + k * w * 0.75,
+          -1.52,
+        ]),
+        env.sand,
+        0xb48f65,
+      )
+      ribbon(
+        sections.map(([x, z, w]) => [x, z + k * w * 0.75, -1.52, z, -0.59]),
+        env.sand,
+        0xeac590,
+      )
     }
   }
+  const updateWater = channel(scene, rows, env, q)
+  add(0x808258, -1500, -6, 600, 22000, 1, 21000)
   for (let j = 0; j < 6; j++)
     add(0xb89876, 889, -0.2 - j * 0.31, 632 - j * 1.8, 105, 0.45, 2)
   for (let j = 0; j < 90; j++)
@@ -781,17 +798,31 @@ export async function createDistrict(r, q = selectTier(r)) {
     0xb7a178,
   )
   ribbon(
-    rows.map(([x, z, y, Z]) => [x, Z, -2, Z + 9, 0]),
+    rows.map(([x, z, y, Z]) => [x, Z, -2, Z + breadth(x), 0]),
     asphalt,
     0xcab083,
   )
   ribbon(
-    rows.map(([x, z]) => [x, -1500, 0, z - 12, 0]),
+    rows.map(([x, z]) => [x, -9100, 0, z - 12, 0]),
     env.grass,
     0xfffff1,
   )
   ribbon(
-    rows.map(([x, z, y, Z]) => [x, Z + 9, 0, 760, 0]),
+    rows.map(([x, z, y, Z]) => [
+      x,
+      Z + breadth(x),
+      0,
+      x >= -5 && x <= 2010 ? 760 : 9700,
+      0,
+    ]),
+    env.grass,
+    0xfdfdfd,
+  )
+  ribbon(
+    [
+      [-6, 2629.9, 0, 9700, 0],
+      [2011, 2629.9, 0, 9700, 0],
+    ],
     env.grass,
     0xfdfdfd,
   )
@@ -936,70 +967,50 @@ export async function createDistrict(r, q = selectTier(r)) {
         part(trim, u, h + 3, rear * 3, width + 0.6, 0.22, 5.6)
       }
     }
-  // Turnaround aprons beyond the clipped spans. Keep them out of navigation.
-  const ends = [
-    [0, 353, -1],
-    [2008, 574, 1],
-  ]
-  roadway = true
-  for (const [x, z, sign] of ends) {
-    add(0x97928a, x + sign * 10, -0.48, z, 28, 1, 36, 0, cube, env.stone)
-    add(0xeaeaea, x + sign * 10, 0.02, z, 28, 0.12, 36, 0, cube, env.road)
-    for (const side of [-1, 1])
-      line(
-        0xbdb9ae,
-        x,
-        z + side * 17,
-        x + sign * 23,
-        z + side * 17,
-        0.52,
-        1,
-        0.55,
-        env.stone,
-      )
-    for (let k = -8; k <= 8; k++)
-      add(
-        k % 2 ? 0xf3ab34 : 0x383d45,
-        x + sign * 23,
-        0.6,
-        z + 2 * k,
-        0.65,
-        1.18,
-        2,
-      )
-  }
-  roadway = false
-  function apron(x, z) {
-    return ends.some(
-      ([a, b, sign]) =>
-        (x - a) * sign >= -4 && (x - a) * sign <= 24 && Math.abs(z - b) <= 18,
+  await neighbourhoods(scene, kit, roads, env, solids, lamps, plant, clearance)
+  const animateStreet = activity(scene, kit, roads, env, plant, solids)
+  const rail = await trains
+  const trafficState = { trainDistance: Infinity }
+  function ground(x, z, height) {
+    const d = legacyGap(x, z)
+    const road = roads.probe(x, z, height)
+    if (
+      d < 0 &&
+      road &&
+      height !== undefined &&
+      Math.abs(road.y - height) > 0.65 &&
+      Math.abs(grade(z) - height) < 0.25
     )
-  }
-  function bank(x) {
-    const t = Math.max(0, Math.min(rows.length - 1.001, (x + 500) / 5))
-    const i = Math.floor(t)
-    return rows[i][3] + (rows[i + 1][3] - rows[i][3]) * (t - i)
-  }
-  function ground(x, z) {
-    const d = clearance(x, z)
-    if (z < 620 && apron(x, z)) return grade(z) + 0.08
+      return grade(z) + 0.08
+    if (road && road.gap <= 1.45 && (road.y > 0.05 || d > 0 || z >= 680))
+      return road.y + 0.08
     if (d <= 1.7) return grade(z) + (d <= 0 ? 0.08 : 0.05)
-    if (z < bank(x) + 9) return Math.max(-2, ((z - bank(x) - 9) * 2) / 9)
-    return z < 760 || inside(x, z) ? 0 : -0.13
+    if (z < north(x)) return Math.min(0, (north(x) - z - 12) / 6)
+    if (z < bank(x) + breadth(x)) return shoreHeight(x, z)
+    return z < 760 || x < 0 || x > 2008 || z > 2630 || inside(x, z) ? 0 : -0.13
   }
-  function contact(x, z, r = 0.94) {
-    if (z < 680) {
-      const d = clearance(x, z)
-      if (d > 1.65 && !apron(x, z) && z < bank(x) + 2) {
-        // At an exposed deck edge resolve towards the closest span.
-        if (d < 4) {
-          const dx = clearance(x - 0.1, z) - clearance(x + 0.1, z)
-          const dz = clearance(x, z - 0.1) - clearance(x, z + 0.1)
-          const len = hypot(dx, dz)
-          if (len > 0.001) return { x: dx / len, z: dz / len, depth: d - 1.65 }
-        }
-        return { x: 0, z: 1, depth: 0.1 }
-      }
+  function contact(x, z, r = 0.94, height) {
+    const road = roads.probe(x, z, height)
+    const d = legacyGap(x, z)
+    if (
+      (height === undefined || Math.abs(height - grade(z)) < 0.14) &&
+      d <= 0.001
+    )
+      return solids.contact(x, z, r)
+    if (road && road.gap <= 2.5) {
+      const wall = roads.barrier(x, z, height, r)
+      if (wall && !(d <= 0 && Math.abs(grade(z) - road.y) < 0.6)) return wall
+      if (road.gap <= 0.25 && (road.y > 0.6 || d > 0)) return null
+    }
+    if (z < 680 && d > 1.65 && d < 4) {
+      const dx = legacyGap(x - 0.1, z) - legacyGap(x + 0.1, z)
+      const dz = legacyGap(x, z - 0.1) - legacyGap(x, z + 0.1)
+      const len = hypot(dx, dz)
+      if (len > 0.001) return { x: dx / len, z: dz / len, depth: d - 1.65 }
+    }
+    if (d > 1.65 && z < 1600) {
+      const edge = waterContact(x, z, r)
+      if (edge) return edge
     }
     return solids.contact(x, z, r)
   }
@@ -1031,15 +1042,43 @@ export async function createDistrict(r, q = selectTier(r)) {
         hypot(center.x - cx, center.z - cz) - radius < [320, 480, 700, 920][q]
     }
     env.follow(cx, cz)
+    kit.stream(cx, cz, aerial)
+    trafficState.trainDistance = rail(time, cx, cz)
+    animateStreet(time, cx, cz)
+    sail.update(time, cx, cz)
     updateWater(time, cz, aerial)
   }
   return {
     scene,
     seg,
+    sand,
+    trafficState,
+    lights: roads.lights,
+    skiff: sail.skiff,
+    navigable(x, z) {
+      if (x < -10990 || x > 7790 || z < north(x) + 7 || z > bank(x) - 7)
+        return false
+      if (Math.abs(x - 3738) < 4 && z > 662) return false
+      if (
+        bars.some((bar) => {
+          const [v, w] = section(x, bar)
+          return w > 0 && Math.abs(z - v) < w + 4
+        })
+      )
+        return false
+      if (roads.piers.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 20))
+        return false
+      for (let i = 0; i <= 36; i++) {
+        const [a, b] = setu(i * 123)
+        if ((a - x) ** 2 + (b - z) ** 2 < 64) return false
+      }
+      return true
+    },
     contact,
     ground,
     lamps,
-    clearance,
+    clearance: (x, z) =>
+      Math.min(legacyGap(x, z), roads.probe(x, z)?.gap ?? Infinity),
     gap,
     lots,
     env,

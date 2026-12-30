@@ -15,3 +15,6 @@ for(const name of ['Start LAN.command','Start LAN.cmd','README.txt'])await copyF
 
 await copyFile('LICENSE',out+'/LICENSE');
 await copyFile('lan/QR-LICENSE.txt',out+'/QR-LICENSE.txt');
+// The bundled host also includes Three.js and esbuild runtime helpers.
+await copyFile('node_modules/three/LICENSE',out+'/THREE-LICENSE.txt');
+await copyFile('node_modules/esbuild/LICENSE.md',out+'/ESBUILD-LICENSE.md');

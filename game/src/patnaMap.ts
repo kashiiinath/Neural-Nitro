@@ -1,4 +1,6 @@
-import { north } from '../central/terrain'
+import { grade } from '../central/terrain'
+import { corridors, stops } from '../central/patna/routes'
+import { rows } from '../central/patna/banks'
 import data from '../central/map.json'
 import {
   angle,
@@ -36,13 +38,18 @@ function approach(
     heading: reverse ? angle(b, a) : angle(a, b),
   }
 }
-export const locations = [
+const coreLocations = [
   approach('Golghar', 'golghar', 998710412, 459.1, 0.76, true),
   approach('Gandhi Maidan', 'maidan', 28737151, 976.3, 0.25),
   approach('Sabhyata Dwar', 'dwar', 875652128, 812.1, 0.36),
   approach('Ganga Riverfront', 'river', 1353366840, 868.7, 0.34),
   approach('Ashok Rajpath', 'rajpath', 998710414, 460.5, 0.31),
 ]
+export const locations = [
+  ...coreLocations.map((l) => ({ ...l, y: grade(l.z) })),
+  ...stops,
+]
+type LevelPoint = Point & { y?: number }
 export type Options = {
   location: number
   night: boolean
@@ -56,24 +63,26 @@ export function river(
   _scale: number,
 ) {
   ctx.beginPath()
-  for (const [x, z] of data.channel) ctx.lineTo(X(x), Z(z + 19))
-  for (let x = 2500; x >= -500; x -= 10) ctx.lineTo(X(x), Z(north(x)))
+  for (const [x, , , z] of rows) ctx.lineTo(X(x), Z(z))
+  for (let i = rows.length - 1; i >= 0; i--)
+    ctx.lineTo(X(rows[i][0]), Z(rows[i][1]))
   ctx.closePath()
   ctx.fillStyle = '#237998'
   ctx.fill()
 }
 export class PatnaRoads {
-  width = 2008
-  depth = 1994
-  nodes: Junction[] = []
+  width = 16000
+  depth = 15500
+  center = { x: -2000, z: 250 }
+  nodes: (Junction & { y: number; bridge?: boolean })[] = []
   places: { name: string; id: number }[]
   constructor() {
     const ids = new Map<string, number>()
-    const node = (x: number, z: number) => {
-      const k = x + ',' + z
+    const node = (x: number, z: number, y = grade(z)) => {
+      const k = x + ',' + z + ',' + y
       if (!ids.has(k)) {
         ids.set(k, this.nodes.length)
-        this.nodes.push({ x, z, id: this.nodes.length, links: [] })
+        this.nodes.push({ x, z, y, id: this.nodes.length, links: [] })
       }
       return this.nodes[ids.get(k)!]
     }
@@ -87,7 +96,7 @@ export class PatnaRoads {
         }
         a = b
         // Subdivide the actual carriageway so a waypoint ends at the selected start.
-        const p = locations.find((l) => l.way === way && l.startX === x)
+        const p = coreLocations.find((l) => l.way === way && l.startX === x)
         if (p) {
           const stop = node(p.x, p.z)
           b.links.push(stop.id)
@@ -96,16 +105,31 @@ export class PatnaRoads {
         }
       }
     }
+    for (const { points, kind } of corridors) {
+      let last: ReturnType<typeof node> | undefined
+      for (const [x, z, y = 0] of points) {
+        const b = node(x, z, y)
+        if (kind === 'setu') b.bridge = true
+        if (last && last !== b && !last.links.includes(b.id)) {
+          last.links.push(b.id)
+          b.links.push(last.id)
+        }
+        last = b
+      }
+    }
     this.places = locations.map((p) => ({ name: p.name, id: this.nearest(p) }))
   }
   point(id: number) {
     return this.nodes[id]
   }
-  nearest(p: Point) {
+  nearest(p: LevelPoint) {
     let best = Infinity,
       id = 0
     for (const n of this.nodes) {
-      const d = (n.x - p.x) ** 2 + (n.z - p.z) ** 2
+      const d =
+        (n.x - p.x) ** 2 +
+        (n.z - p.z) ** 2 +
+        (p.y === undefined ? 0 : ((p.y - n.y) * 5) ** 2)
       if (d < best) {
         best = d
         id = n.id
@@ -144,21 +168,26 @@ export class StreetMap extends PatnaRoads {
   road(p: Point) {
     return this.district.clearance(p.x, p.z)
   }
-  ground(p: Point) {
-    return this.district.ground(p.x, p.z)
+  ground(p: LevelPoint) {
+    return this.district.ground(p.x, p.z, p.y)
   }
-  blocked(p: Point) {
-    return !!this.district.contact(p.x, p.z)
+  blocked(p: LevelPoint) {
+    return !!this.district.contact(p.x, p.z, 0.94, p.y)
   }
   // Sweep the nose, cabin and tail at each 120 Hz step. Preserve tangential travel.
-  move(p: Point, next: Point, yaw: number) {
+  move(p: LevelPoint, next: Point, yaw: number) {
     const s = Math.sin(yaw),
       c = Math.cos(yaw)
     let loss = 0
     for (let pass = 0; pass < 3; pass++) {
       let changed = false
       for (const k of [0, 1.22, -1.22]) {
-        const hit = this.district.contact(next.x + k * s, next.z - k * c)
+        const hit = this.district.contact(
+          next.x + k * s,
+          next.z - k * c,
+          0.94,
+          p.y,
+        )
         if (!hit) continue
         const dx = next.x - p.x,
           dz = next.z - p.z
@@ -172,10 +201,12 @@ export class StreetMap extends PatnaRoads {
       if (!changed) break
     }
     Object.assign(p, next)
+    p.y = this.ground(p)
     return loss
   }
 }
 type Car = Point & {
+  y: number
   from: number
   to: number
   yaw: number
@@ -192,24 +223,33 @@ export class DistrictTraffic {
     private map: StreetMap,
     spawn: Point,
   ) {
-    for (let i = 0; i < 350 && this.units.length < 100; i++) {
-      const a = map.nodes[Math.floor(this.rand() * map.nodes.length)]
+    const bridge = map.nodes.filter((n) => n.bridge)
+    const candidates = [
+      ...bridge.filter((_, i) => i % 4 === 2),
+      ...map.nodes
+        .filter((n) => n.x < 0 || n.x > 2008 || n.z > 1994)
+        .filter((_, i) => i % 3 === 0),
+    ]
+    for (let i = 0; i < 600 && this.units.length < 176; i++) {
+      const a =
+        candidates[i] ?? map.nodes[Math.floor(this.rand() * map.nodes.length)]
       if (
         dist(a, spawn) < 65 ||
         this.units.some((v) => dist(a, v) < 15) ||
         !a.links.length
       )
         continue
-      const b = map.point(a.links[0])
+      const b = map.point(a.links[i % a.links.length])
       this.units.push({
         x: a.x,
         z: a.z,
+        y: a.y,
         from: a.id,
         to: b.id,
         yaw: angle(a, b),
         speed: 0,
         stop: false,
-        cruise: 6 + this.rand() * 6,
+        cruise: (a.bridge ? 14 : 6) + this.rand() * 6,
       })
     }
   }
@@ -218,7 +258,18 @@ export class DistrictTraffic {
       Math.floor(this.time * 15) !== Math.floor((this.time + dt) * 15)
     this.time += dt
     for (const u of this.units) {
-      const b = this.map.point(u.to)
+      const node = this.map.point(u.to),
+        from = this.map.point(u.from)
+      const dir = angle(from, node)
+      const b =
+        node.bridge && from.bridge
+          ? {
+              x: node.x - 2.36 * Math.cos(dir),
+              z: node.z - 2.36 * Math.sin(dir),
+            }
+          : node
+      u.y =
+        node.y + (from.y - node.y) * Math.min(1, dist(u, b) / dist(from, node))
       const heading = angle(u, b),
         s = Math.sin(heading),
         c = -Math.cos(heading)
@@ -228,24 +279,37 @@ export class DistrictTraffic {
           d = x * s + z * c
         return d > 0 && d < 8 && Math.abs(x * c - z * s) < 2.1
       }
-      if (scan)
+      if (scan) {
+        const local = dist(u, p) < 300
+        const phase = (this.time + (Math.sin(heading) > 0 ? 0 : 15)) % 30
+        const signal =
+          phase >= 12 &&
+          dist(u, b) < 16 &&
+          ((b.x === -1792 && b.z === 2315) ||
+            (b.x === -2394 && b.z === 2689) ||
+            (b.x === -1534 && b.z === 2786) ||
+            (b.x === 2341 && b.z === 928) ||
+            (b.x === 3655 && b.z === 1226))
         u.stop =
-          ahead(p) ||
-          this.units.some(
-            (v) =>
-              v !== u &&
-              Math.abs(v.x - u.x) < 9 &&
-              Math.abs(v.z - u.z) < 9 &&
-              ahead(v) &&
-              Math.cos(heading - v.yaw) > 0,
-          )
+          signal ||
+          (local &&
+            (ahead(p) ||
+              this.units.some(
+                (v) =>
+                  v !== u &&
+                  Math.abs(v.x - u.x) < 9 &&
+                  Math.abs(v.z - u.z) < 9 &&
+                  ahead(v) &&
+                  Math.cos(heading - v.yaw) > 0,
+              )))
+      }
       u.speed += clamp((u.stop ? 0 : u.cruise) - u.speed, -12 * dt, 2.6 * dt)
       u.yaw += delta(heading - u.yaw) * Math.min(1, dt * 7)
       const step = u.speed * dt
       if (dist(u, b) <= step + 0.02) {
-        const exits = b.links.filter((i) => i !== u.from)
+        const exits = node.links.filter((i) => i !== u.from)
         u.to = exits[Math.floor(this.rand() * exits.length)] ?? u.from
-        u.from = b.id
+        u.from = node.id
         u.x = b.x
         u.z = b.z
       } else {

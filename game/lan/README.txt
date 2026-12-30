@@ -31,7 +31,7 @@ again when the roster changes or you return for another race. Returning drivers
 avoid their previous position. Two drivers alternate sides. Your car stays with you.
 P1–P8 identify drivers throughout the session. Look for the matching colour and ID
 above other players and on the map. The gold crown marks the race leader.
-The rolling start waits for every driver to load. Each driver has a different car number.
+The race starts once every driver has loaded. Each driver has a different car number.
 Use Esc, Start or the pause icon to resume or retire. Other drivers keep racing.
 LAN results are separate from solo records. The first human across the line starts a
 60-second finish window. Ten minutes maximum. The host can return everyone to the lobby.
@@ -62,3 +62,5 @@ Some browsers limit gamepads over plain HTTP. Use the local host URL for a contr
 or use keyboard or touch on a guest. Use only on a trusted private network.
 
 Original game code by Tak-John Cheung. See LICENSE and game/index.html for software notices.
+Keep QR-LICENSE.txt, THREE-LICENSE.txt and ESBUILD-LICENSE.md with the host.
+Software permissions do not cover the soundtrack, voices, artwork or branding.

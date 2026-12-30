@@ -1,3 +1,5 @@
+import { bank } from '../central/patna/banks'
+import { SandTrail } from './patnaSand'
 import { StreetSmoke } from './raceEffects'
 import * as T from 'three'
 import { angle, clamp, delta, dist, type Point } from './network'
@@ -43,7 +45,10 @@ export class PatnaSession {
   readonly police = false
   readonly map: StreetMap
   traffic!: DistrictTraffic
-  readonly pos: Point
+  readonly pos: Point & { y?: number }
+  private sand: SandTrail
+  private hornAt = -30
+  private ambienceAt = 0
   private readonly tyreSmoke: StreetSmoke
   readonly visual: ReturnType<typeof streetCar>
   readonly vehicles: ReturnType<typeof motor>[]
@@ -84,13 +89,18 @@ export class PatnaSession {
     const m = (this.map = new StreetMap(world.district))
     this.scene = world.district.scene
     const spawn = locations[options.location]
-    this.pos = { x: spawn.x, z: spawn.z }
+    this.sand = new SandTrail(world.district)
+    this.pos = { x: spawn.x, z: spawn.z, y: spawn.y }
     if (m.blocked(this.pos)) throw new Error('Unavailable approach')
 
     this.road = { ...frame, tunnelShade: () => 0 } as unknown as SpeedwayTrack
     this.visual = streetCar(choice)
     this.scene.add(this.visual.root)
-    this.tyreSmoke = new StreetSmoke(this.scene, this.visual.wheels, world.district.ground)
+    this.tyreSmoke = new StreetSmoke(
+      this.scene,
+      this.visual.wheels,
+      world.district.ground,
+    )
     this.restart()
     this.vehicles = Array.from({ length: this.rolls.length }, (_, i) => {
       const car = motor([1, 4, 3][i % 3], this.colors[i % 6])
@@ -117,11 +127,10 @@ export class PatnaSession {
         s = this.scale
       const p = {
         x:
-          ((e.clientX - r.left - r.width / 2) * 640) / r.width / s +
-          m.width / 2,
+          ((e.clientX - r.left - r.width / 2) * 640) / r.width / s + m.center.x,
         z:
           ((e.clientY - r.top - r.height / 2) * 640) / r.height / s +
-          m.depth / 2,
+          m.center.z,
       }
       this.route(m.nearest(p))
       this.toggleMap()
@@ -157,8 +166,7 @@ export class PatnaSession {
       places,
     )
     document.getElementById('app')!.append(this.hud)
-    document.querySelector('.pit-menu header span')!.textContent =
-      'Central Patna'
+    document.querySelector('.pit-menu header span')!.textContent = 'Patna'
     window.addEventListener('keyup', this.release)
     window.addEventListener('blur', this.clear)
   }
@@ -176,6 +184,12 @@ export class PatnaSession {
           ? 'WASD · Arrows · Q/E   /   F6 Drive'
           : 'F7 Drive'
     if (view === 'free') {
+      const boat = this.world.district.skiff
+      if (this.boating) {
+        this.camera.position.set(boat.x, 4, boat.z)
+        this.camera.rotation.set(-0.16, -boat.yaw, 0, 'YXZ')
+        return
+      }
       this.camera.position.set(
         this.pos.x,
         6 + this.map.ground(this.pos),
@@ -185,6 +199,23 @@ export class PatnaSession {
     }
   }
   key(code: string, repeat: boolean) {
+    if (
+      code === 'KeyB' &&
+      this.view === 'drive' &&
+      !this.mapOpen &&
+      (this.boating ? this.canLand : this.atGhat)
+    ) {
+      if (!repeat) {
+        this.boating = !this.boating
+        this.timer = 0
+        this.player.speed = 0
+        Object.assign(this.world.district.skiff, this.mooring, {
+          yaw: 0,
+          speed: 0,
+        })
+      }
+      return true
+    }
     if (code === 'F6' || code === 'F7') {
       const mode = code === 'F6' ? 'free' : 'aerial'
       if (!repeat) this.switchCamera(this.view === mode ? 'drive' : mode)
@@ -197,9 +228,13 @@ export class PatnaSession {
     return false
   }
   restart() {
+    this.boating = false
+    Object.assign(this.world.district.skiff, this.mooring, { yaw: 0, speed: 0 })
     const spawn = locations[this.options.location]
     this.pos.x = spawn.x
     this.pos.z = spawn.z
+    this.pos.y = spawn.y
+    this.sand.reset()
     this.heading = this.steerCam = spawn.heading
     this.tyreSmoke.reset()
     this.slots.clear()
@@ -230,11 +265,11 @@ export class PatnaSession {
   }
   private drawMap() {
     const m = this.map,
-      p = this.pos,
+      p = this.boating ? this.world.district.skiff : this.pos,
       full = this.expanded,
       s = full ? this.scale : 0.86
-    const ox = full ? m.width / 2 : p.x,
-      oz = full ? m.depth / 2 : p.z
+    const ox = full ? m.center.x : p.x,
+      oz = full ? m.center.z : p.z
     const ctx = this.atlas.getContext('2d')!
     ctx.fillStyle = '#0c151c'
     ctx.fillRect(0, 0, 640, 640)
@@ -284,7 +319,10 @@ export class PatnaSession {
       dot(v, '#ffd577', full ? 5 : 9)
       ctx.fillStyle = '#fff'
       ctx.font = full ? 'bold 13px Arial' : 'bold 28px Arial'
-      if (full || dist(v, p) < 230) {
+      if (
+        (!full && dist(v, p) < 230) ||
+        (full && this.destination === site.id)
+      ) {
         const left = site.name === 'Golghar'
         ctx.textAlign = left ? 'right' : 'left'
         ctx.fillText(
@@ -294,7 +332,7 @@ export class PatnaSession {
         )
       }
     }
-    for (const u of this.traffic.units) dot(u, '#9fd9e6', full ? 3 : 5)
+    if (!full) for (const u of this.traffic.units) dot(u, '#9fd9e6', 5)
     let guidance = ''
     if (this.destination >= 0) {
       const goal = m.point(this.destination)
@@ -321,8 +359,9 @@ export class PatnaSession {
         ' km'
     }
     ctx.save()
+    if (this.boating) dot(this.mooring, '#ffbb41', full ? 6 : 13)
     ctx.translate(X(p.x), Z(p.z))
-    ctx.rotate(this.heading)
+    ctx.rotate(this.boating ? this.world.district.skiff.yaw : this.heading)
     const r = full ? 10 : 29
     ctx.fillStyle = '#fff'
     ctx.beginPath()
@@ -340,6 +379,20 @@ export class PatnaSession {
       spec = vehicle(this.choice),
       a = this.traffic
     if (a.done) return
+    if (this.boating) {
+      const w = this.world.district,
+        b = w.skiff
+      const steer = input.steerAxis ?? +input.right - +input.left
+      b.yaw += steer * dt * 0.88
+      const target = input.brake ? -3 : input.throttle ? 8 : 0
+      b.speed += (target - b.speed) * (1 - Math.exp(-dt * 1.3))
+      const x = b.x + Math.sin(b.yaw) * dt * b.speed,
+        z = b.z - Math.cos(b.yaw) * dt * b.speed
+      if (w.navigable(x, z)) Object.assign(b, { x, z })
+      else b.speed = 0
+      a.update(dt, q)
+      return
+    }
     const speed = p.speed
     p.lateral = 0
     if (!p.spinning) p.heading = 0
@@ -376,6 +429,8 @@ export class PatnaSession {
       z: q.z - ds * cos + slip * sin,
     }
     this.soundDelay -= dt
+    if (this.world.district.sand(q.x, q.z))
+      p.speed *= Math.exp(-dt * (0.16 + p.speed * 0.008))
     const impact = this.map.move(q, next, this.heading)
     if (impact > 0) {
       if (speed * impact > 5 && this.soundDelay <= 0) {
@@ -391,7 +446,7 @@ export class PatnaSession {
       const u = a.units[id]
       if (!u) continue
       const gap = dist(q, u)
-      if (gap > 4.7) continue
+      if (gap > 4.7 || Math.abs(u.y - (q.y ?? 0)) > 2.5) continue
       const side = (q.x - u.x) * cos + (q.z - u.z) * sin
       if (Math.abs(side) > 2.1) continue
       const behind = (q.x - u.x) * sin - (q.z - u.z) * cos > 0
@@ -408,7 +463,6 @@ export class PatnaSession {
     }
 
     this.tyreSmoke.update(dt, p, q, this.heading)
-    this.timer -= dt
   }
   run(
     elapsed: number,
@@ -436,11 +490,12 @@ export class PatnaSession {
     const yaw = this.heading - p.bodyYaw
     const place = (
       car: Pick<typeof this.visual, 'root'>,
-      v: Point,
+      v: Point & { y?: number },
       dir: number,
     ) => {
       const sample = (k: number) =>
         this.map.ground({
+          y: v.y,
           x: v.x + k * Math.sin(dir),
           z: v.z - k * Math.cos(dir),
         })
@@ -456,6 +511,7 @@ export class PatnaSession {
       car.root.rotation.set(Math.atan2(front - rear, 2.8), -dir, 0, 'YXZ')
     }
     place(this.visual, q, yaw)
+    this.sand.update(q.x, q.z, yaw, elapsed)
     this.visual.root.visible = this.view !== 'drive' || (mode < 2 && !back)
     this.visual.drive(
       p.wheelDistance,
@@ -490,7 +546,19 @@ export class PatnaSession {
 
       car.drive(this.rolls[i], 0, v.speed < 3)
     })
-    if (this.view === 'drive') {
+    const boat = this.world.district.skiff
+    if (this.view === 'drive' && this.boating) {
+      cam.position.set(
+        boat.x - 11 * Math.sin(boat.yaw),
+        2.6,
+        boat.z + 11 * Math.cos(boat.yaw),
+      )
+      cam.lookAt(
+        boat.x + 6 * Math.sin(boat.yaw),
+        -1.2,
+        boat.z - 6 * Math.cos(boat.yaw),
+      )
+    } else if (this.view === 'drive') {
       this.steerCam +=
         delta(this.heading - this.steerCam) * (1 - Math.exp(-elapsed * 9))
       const dir = (mode < 2 ? this.steerCam : yaw) + (back ? Math.PI : 0)
@@ -500,6 +568,7 @@ export class PatnaSession {
       while (
         gap > 1 &&
         this.map.blocked({
+          y: q.y,
           x: q.x - Math.sin(dir) * gap,
           z: q.z + Math.cos(dir) * gap,
         })
@@ -516,8 +585,8 @@ export class PatnaSession {
         ),
       )
     } else if (this.view === 'aerial') {
-      cam.position.set(1004, Math.max(1850, 1850 / cam.aspect), 997.01)
-      cam.lookAt(1004, 0, 997)
+      cam.position.set(q.x, Math.max(1600, 1600 / cam.aspect), q.z + 0.01)
+      cam.lookAt(q.x, 0, q.z)
     } else {
       const key = (s: string) => +this.keys.has(s)
       const speed = elapsed * (key('ShiftLeft') ? 100 : 25)
@@ -540,16 +609,31 @@ export class PatnaSession {
     cam.updateProjectionMatrix()
 
     this.world.update(
-      a.time,
+      (this.clock += elapsed),
       cam,
       q.x,
       q.z,
       this.heading,
       this.view === 'aerial' || cam.position.y > 200,
       elapsed,
+      q.y,
     )
+    if (this.clock >= this.ambienceAt) {
+      this.ambienceAt = this.clock + 1.7
+      const station = clamp(1 - Math.hypot(q.x - 260, q.z - 2656) / 255, 0, 1)
+      const river = clamp(1 - Math.abs(q.z - bank(q.x)) / 200, 0, 1)
+      this.audio.patnaAmbience(station, river, 1 - river)
+    }
+    if (
+      this.world.district.trafficState.trainDistance < 120 &&
+      this.clock > this.hornAt + 20
+    ) {
+      this.audio.trainHorn(2, 1)
+      this.hornAt = this.clock
+    }
     renderer.render(this.scene, cam)
     drivingSound(this.audio, p, this.road, p.gasAmount, this.lastBrake)
+    this.timer -= elapsed
     if (this.timer <= 0) {
       this.timer = 0.12
       this.drawMap()
@@ -568,23 +652,47 @@ export class PatnaSession {
         dist(q, n) < dist(q, best) ? n : best,
       )
       this.status.textContent =
-        (q.x < 0 || q.x > this.map.width || q.z > this.map.depth
-          ? 'Outside mapped district / '
-          : '') +
-        (dist(q, closest) < 210 ? closest.name : 'Central Patna') +
+        (this.world.district.sand(q.x, q.z) ? 'Sand / ' : '') +
+        (dist(q, closest) < 360 ? closest.name : 'Patna') +
         '   /   ' +
-        (this.options.night ? 'Night' : 'Day') +
+        (this.scene.backgroundIntensity < 0.14 ? 'Night' : 'Day') +
         ' · ' +
         this.options.weather
+      if (this.boating) {
+        this.status.textContent = this.canLand
+          ? 'Gandhi Ghat / B to disembark'
+          : 'Ganga / Return to Gandhi Ghat'
+        this.readout.textContent =
+          'Boat / ' + Math.round(3.6 * Math.abs(boat.speed)) + ' km/h'
+        if (!this.expanded)
+          this.nav.textContent =
+            'Dock / ' + Math.round(dist(boat, this.mooring)) + ' m'
+      } else if (this.atGhat && this.view === 'drive')
+        this.status.textContent = 'Gandhi Ghat / B to board'
       if (!this.started) {
         this.hud.dataset.ready = 'true'
         this.started = true
       }
     }
   }
+  private boating = false
+  private readonly mooring = { x: 3732, z: bank(3738) - 11 }
+  private get atGhat() {
+    return (
+      Math.hypot(this.pos.x - 3738, this.pos.z - 714) < 32 &&
+      this.player.speed < 1.5
+    )
+  }
+  private get canLand() {
+    const b = this.world.district.skiff
+    return dist(b, this.mooring) < 16 && Math.abs(b.speed) < 2
+  }
+  private clock = 0
   lastBrake = 0
   exit = () => {}
   dispose() {
+    Object.assign(this.world.district.skiff, this.mooring, { yaw: 0, speed: 0 })
+    this.sand.dispose()
     this.tyreSmoke.dispose()
     window.removeEventListener('keyup', this.release)
     window.removeEventListener('blur', this.clear)

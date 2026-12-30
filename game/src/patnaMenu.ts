@@ -39,8 +39,8 @@ function portrait(el: HTMLCanvasElement, id: number) {
 function drawOverview(el: HTMLCanvasElement, selected: number) {
   const m = new PatnaRoads(),
     ctx = el.getContext('2d')!
-  const X = (x: number) => x * 0.25,
-    Y = (y: number) => y * 0.25 - 20
+  const X = (x: number) => 250 + (x - m.center.x) * 0.022,
+    Y = (y: number) => 182 + (y - m.center.z) * 0.022
   ctx.clearRect(0, 0, 500, 365)
   river(ctx, X, Y, 0.25)
   ctx.beginPath()
@@ -116,15 +116,15 @@ export class PatnaMenu {
  <h1>OPEN WORLD<br><em>— PATNA</em></h1>
  <p>EXPLORE THE CITY. OWN THE STREETS.</p>
  </div>
- <aside><small>Central Patna <b>↑ N</b></small><canvas width="500" height="365"></canvas>
+ <aside><small>Patna <b>↑ N</b></small><canvas width="500" height="365"></canvas>
  <strong>${pin}<span></span></strong><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></aside>
  </div>
  <div class="pn-deck">
  <button class="pn-ride"><canvas width="686" height="280"></canvas><span><small class="pn-driver"></small><strong>${vehicle(id).name}</strong><b>Garage ↗</b></span></button>
  ${config('Time of day', ['Day', 'Night'])}${config('Weather', ['Clear', 'Rain', 'Fog'])}${config('Transmission', ['AT', 'MT'])}
  </div>
- <div class="pn-label"><small>Starting location</small><span class="pn-rule"></span><small class="pn-count"></small></div>
- <div class="pn-sites">${locations.map((p, i) => `<button data-site="${i}" style="background-image:linear-gradient(0deg,#05090eee,transparent 87%),url('${previews[i]}')"><span>0${i + 1}</span><strong>${p.name}</strong></button>`).join('')}</div>
+ <div class="pn-label"><small>Starting location &middot; Scroll to explore</small><span class="pn-rule"></span><small class="pn-count"></small></div>
+ <div class="pn-sites">${locations.map((p, i) => `<button data-site="${i}" style="background-image:linear-gradient(0deg,#05090eee,transparent 87%),url('${previews[i]}')"><span>${String(i + 1).padStart(2, '0')}</span><strong>${p.name}</strong></button>`).join('')}</div>
  <div class="pn-footer"><div>${pin}<span></span></div><button class="pn-go">Enter city ${icon('m6 4 8 8-8 8m8-16 8 8-8 8')}</button></div>
  <div class="pn-loading" role="status" hidden></div></div>`
     document.body.append(root)
@@ -156,7 +156,8 @@ export class PatnaMenu {
         (o.night ? 'Night' : 'Day') +
         '   /   ' +
         o.weather
-      this.get('.pn-count').textContent = '0' + (i + 1) + '   /   05'
+      this.get('.pn-count').textContent =
+        String(i + 1).padStart(2, '0') + '   /   ' + locations.length
       drawOverview(root.querySelector('aside canvas')!, i)
       root
         .querySelectorAll<HTMLElement>('[data-site],[data-option]')
@@ -227,7 +228,7 @@ export class PatnaMenu {
     const el = this.get('.pn-loading')
     el.hidden = failed
     el.textContent =
-      'Loading Central Patna  /  ' + locations[this.options.location].name
+      'Loading Patna  /  ' + locations[this.options.location].name
     if (failed)
       this.get('.pn-footer span').textContent =
         'District unavailable. Retry or select Legacy map.'
